@@ -1,0 +1,12 @@
+# Паролі та ключі - НІКОЛИ не заливати
+.env
+secrets.h
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Дані, які створює сервер
+server/data/
