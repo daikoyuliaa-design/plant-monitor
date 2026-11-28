@@ -40,3 +40,16 @@ def test_storage(tmp_path, monkeypatch):
     storage.set_ai(ids[2], "done", {"label": "x", "category": "other", "confidence": 0.9})
     assert storage.history("a", 1)[0]["ai_label"] == "x"
     assert len(list((tmp_path / "photos").iterdir())) == 2
+
+
+def test_storage_tables_are_linked(tmp_path, monkeypatch):
+    monkeypatch.setattr(storage, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(storage, "PHOTO_DIR", tmp_path / "photos")
+    base = dict(created_at="2026-01-01T00:00:00+00:00", temperature=20, humidity=50,
+                soil=10, soil_raw=3000, simulated=0, ai_status="no_model")
+    first = storage.add(dict(base, device_id="a"), b"\xff\xd8x")
+    storage.add(dict(base, device_id="a"), b"\xff\xd8x")
+    storage.add(dict(base, device_id="b"), b"\xff\xd8x")
+    assert len(storage.history("a", 50)) == 2 and len(storage.history("b", 50)) == 1
+    assert storage.get(first)["ai_status"] == "no_model"
+    assert storage.get(9999) is None

@@ -10,3 +10,6 @@ __pycache__/
 
 # Дані, які створює сервер
 server/data/
+
+# Стан Telegram-бота (підписники)
+bot_state.json
