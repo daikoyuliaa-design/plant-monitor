@@ -1,12 +1,15 @@
 """Сервер моніторингу рослин. Запуск: uvicorn main:app --host 0.0.0.0 --port 8000"""
+import csv
+import io
 import logging
 import os
 import secrets
-from datetime import datetime, timezone
+import zipfile
+from datetime import datetime, timedelta, timezone
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 import ai
 import storage
@@ -42,9 +45,11 @@ async def upload(
     x_device_id: str = Header(min_length=1, max_length=64),
     x_temperature: float = Header(ge=-40, le=125),
     x_humidity: float = Header(ge=0, le=100),
-    x_soil: float = Header(ge=0, le=100),
-    x_soil_raw: int = Header(ge=0, le=4095),
+    x_soil: float | None = Header(default=None, ge=0, le=100),
+    x_soil_raw: int | None = Header(default=None, ge=0, le=4095),
     x_simulated: int = Header(default=0, ge=0, le=1),
+    # Скільки секунд тому зроблено фото (для знімків, відкладених на SD-карту)
+    x_age_seconds: int = Header(default=0, ge=0, le=7 * 24 * 3600),
     x_api_key: str = Header(default=""),
 ):
     if API_KEY and not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
@@ -65,7 +70,8 @@ async def upload(
     row_id = storage.add(
         {
             "device_id": x_device_id,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "created_at": (datetime.now(timezone.utc) - timedelta(seconds=x_age_seconds))
+            .isoformat(timespec="seconds"),
             "temperature": x_temperature,
             "humidity": x_humidity,
             "soil": x_soil,
@@ -107,3 +113,27 @@ def photo(row_id: int):
     if not path.is_file():
         raise HTTPException(404, "Фото не знайдено")
     return FileResponse(path, media_type="image/jpeg")
+
+
+@app.get("/api/export")
+def export(key: str = ""):
+    """ZIP з усіма фото й таблицею data.csv. Відкрийте в браузері: /api/export?key=КЛЮЧ"""
+    if API_KEY and not secrets.compare_digest(key.encode(), API_KEY.encode()):
+        raise HTTPException(401, "Потрібен ?key=...")
+    rows = storage.all_rows()
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_STORED) as archive:
+        table = io.StringIO()
+        if rows:
+            writer = csv.DictWriter(table, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        archive.writestr("data.csv", table.getvalue())
+        for row in rows:
+            if row["photo"] and (storage.PHOTO_DIR / row["photo"]).is_file():
+                archive.write(storage.PHOTO_DIR / row["photo"], f"photos/{row['photo']}")
+    return Response(
+        buffer.getvalue(),
+        media_type="application/zip",
+        headers={"Content-Disposition": 'attachment; filename="plant-monitor-export.zip"'},
+    )

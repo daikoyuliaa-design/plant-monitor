@@ -1,3 +1,4 @@
+import pytest
 import io
 import sys
 from pathlib import Path
@@ -40,3 +41,45 @@ def test_storage(tmp_path, monkeypatch):
     storage.set_ai(ids[2], "done", {"label": "x", "category": "other", "confidence": 0.9})
     assert storage.history("a", 1)[0]["ai_label"] == "x"
     assert len(list((tmp_path / "photos").iterdir())) == 2
+
+
+def test_optional_soil_and_migration(tmp_path, monkeypatch):
+    import sqlite3
+    monkeypatch.setattr(storage, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(storage, "PHOTO_DIR", tmp_path / "photos")
+    # стара база із soil NOT NULL
+    old = sqlite3.connect(tmp_path / "plants.db")
+    old.execute("""CREATE TABLE measurements (id INTEGER PRIMARY KEY AUTOINCREMENT,
+        device_id TEXT NOT NULL, created_at TEXT NOT NULL, temperature REAL NOT NULL,
+        humidity REAL NOT NULL, soil REAL NOT NULL, soil_raw INTEGER NOT NULL,
+        simulated INTEGER NOT NULL, photo TEXT, ai_status TEXT NOT NULL,
+        ai_label TEXT, ai_category TEXT, ai_confidence REAL)""")
+    old.execute("INSERT INTO measurements (device_id,created_at,temperature,humidity,soil,soil_raw,"
+                "simulated,ai_status) VALUES ('a','t',1,2,3,4,0,'done')")
+    old.commit(); old.close()
+    record = dict(device_id="b", created_at="t", temperature=20, humidity=50, soil=None,
+                  soil_raw=None, simulated=0, ai_status="pending")
+    new_id = storage.add(record, b"\xff\xd8x")
+    assert storage.get(new_id)["soil"] is None
+    assert len(storage.all_rows()) == 2
+
+
+def test_upload_without_soil_and_export(tmp_path, monkeypatch):
+    import zipfile
+    pytest.importorskip("fastapi")
+    from fastapi.testclient import TestClient
+    import main
+    monkeypatch.setattr(storage, "DATA_DIR", tmp_path)
+    monkeypatch.setattr(storage, "PHOTO_DIR", tmp_path / "photos")
+    monkeypatch.setattr(main, "API_KEY", "k")
+    monkeypatch.setattr(main.ai, "model_available", lambda: False)
+    client = TestClient(main.app)
+    headers = {"Content-Type": "image/jpeg", "X-Device-Id": "cam-01", "X-Temperature": "20",
+               "X-Humidity": "50", "X-Api-Key": "k", "X-Age-Seconds": "600"}
+    response = client.post("/upload", content=b"\xff\xd8photo", headers=headers)
+    assert response.status_code == 200
+    assert client.get("/api/export").status_code == 401
+    export = client.get("/api/export?key=k")
+    assert export.status_code == 200
+    names = zipfile.ZipFile(io.BytesIO(export.content)).namelist()
+    assert "data.csv" in names and "photos/1.jpg" in names

@@ -19,8 +19,8 @@ CREATE TABLE IF NOT EXISTS measurements (
     created_at    TEXT    NOT NULL,
     temperature   REAL    NOT NULL,
     humidity      REAL    NOT NULL,
-    soil          REAL    NOT NULL,
-    soil_raw      INTEGER NOT NULL,
+    soil          REAL,
+    soil_raw      INTEGER,
     simulated     INTEGER NOT NULL,
     photo         TEXT,
     ai_status     TEXT    NOT NULL,
@@ -31,6 +31,18 @@ CREATE TABLE IF NOT EXISTS measurements (
 """
 
 
+def _migrate(connection) -> None:
+    """Старі бази мали soil NOT NULL: перебудовуємо таблицю, щоб ґрунт був необов'язковий."""
+    info = {r["name"]: r for r in connection.execute("PRAGMA table_info(measurements)")}
+    if not info.get("soil") or not info["soil"]["notnull"]:
+        return
+    with connection:
+        connection.execute("ALTER TABLE measurements RENAME TO measurements_old")
+        connection.execute(SCHEMA)
+        connection.execute("INSERT INTO measurements SELECT * FROM measurements_old")
+        connection.execute("DROP TABLE measurements_old")
+
+
 @contextmanager
 def _db():
     PHOTO_DIR.mkdir(parents=True, exist_ok=True)
@@ -38,6 +50,7 @@ def _db():
     connection.row_factory = sqlite3.Row
     try:
         connection.execute(SCHEMA)
+        _migrate(connection)
         with connection:  # commit або rollback
             yield connection
     finally:
@@ -90,3 +103,8 @@ def get(row_id: int) -> dict | None:
     with _db() as db:
         row = db.execute("SELECT * FROM measurements WHERE id = ?", (row_id,)).fetchone()
     return dict(row) if row else None
+
+
+def all_rows() -> list[dict]:
+    with _db() as db:
+        return [dict(row) for row in db.execute("SELECT * FROM measurements ORDER BY id")]
