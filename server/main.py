@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import Response
 
 import ai
 import storage
@@ -100,10 +100,7 @@ def history(device_id: str | None = None, limit: int = Query(50, ge=1, le=500)):
 
 @app.get("/api/photos/{row_id}")
 def photo(row_id: int):
-    row = storage.get(row_id)
-    if not row or not row["photo"]:
+    data = storage.get_photo(row_id)
+    if data is None:
         raise HTTPException(404, "Фото не знайдено")
-    path = storage.PHOTO_DIR / row["photo"]
-    if not path.is_file():
-        raise HTTPException(404, "Фото не знайдено")
-    return FileResponse(path, media_type="image/jpeg")
+    return Response(content=data, media_type="image/jpeg")

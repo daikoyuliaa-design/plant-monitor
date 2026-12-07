@@ -1,12 +1,33 @@
 import io
+import os
 import sys
+import uuid
 from pathlib import Path
 
+import pytest
 from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).parent.parent))
 import ai
 import storage
+
+
+@pytest.fixture
+def pg(monkeypatch):
+    """Порожня тимчасова схема в PostgreSQL. Потрібна змінна TEST_DATABASE_URL.
+
+    Тест працює в окремій схемі і видаляє її в кінці, тож основні дані
+    в тій самій базі не зачіпаються."""
+    url = os.getenv("TEST_DATABASE_URL")
+    if not url:
+        pytest.skip("Задайте TEST_DATABASE_URL, щоб перевірити роботу з PostgreSQL")
+    schema = "test_" + uuid.uuid4().hex[:12]
+    monkeypatch.setattr(storage, "DATABASE_URL", url)
+    monkeypatch.setattr(storage, "DB_SCHEMA", schema)
+    yield schema
+    import psycopg
+    with psycopg.connect(url, autocommit=True) as connection:
+        connection.execute(f'DROP SCHEMA IF EXISTS "{schema}" CASCADE')
 
 
 def test_categories():
@@ -29,22 +50,20 @@ def test_preprocess_shape():
     assert -1 <= result.min() and result.max() <= 1
 
 
-def test_storage(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(storage, "PHOTO_DIR", tmp_path / "photos")
+def test_storage(pg, monkeypatch):
     monkeypatch.setattr(storage, "MAX_PHOTOS", 2)
     record = dict(device_id="a", created_at="2026-01-01T00:00:00+00:00", temperature=20,
                   humidity=50, soil=10, soil_raw=3000, simulated=0, ai_status="pending")
     ids = [storage.add(record, b"\xff\xd8test") for _ in range(3)]
-    assert storage.get(ids[0])["photo"] is None  # старе фото видалено
+    assert storage.get(ids[0])["photo"] is None       # старе фото прибрано
+    assert storage.get_photo(ids[0]) is None
+    assert storage.get_photo(ids[2]) == b"\xff\xd8test"
     storage.set_ai(ids[2], "done", {"label": "x", "category": "other", "confidence": 0.9})
     assert storage.history("a", 1)[0]["ai_label"] == "x"
-    assert len(list((tmp_path / "photos").iterdir())) == 2
+    assert storage.get(ids[2])["created_at"] == "2026-01-01T00:00:00+00:00"
 
 
-def test_storage_tables_are_linked(tmp_path, monkeypatch):
-    monkeypatch.setattr(storage, "DATA_DIR", tmp_path)
-    monkeypatch.setattr(storage, "PHOTO_DIR", tmp_path / "photos")
+def test_storage_tables_are_linked(pg):
     base = dict(created_at="2026-01-01T00:00:00+00:00", temperature=20, humidity=50,
                 soil=10, soil_raw=3000, simulated=0, ai_status="no_model")
     first = storage.add(dict(base, device_id="a"), b"\xff\xd8x")
@@ -53,6 +72,21 @@ def test_storage_tables_are_linked(tmp_path, monkeypatch):
     assert len(storage.history("a", 50)) == 2 and len(storage.history("b", 50)) == 1
     assert storage.get(first)["ai_status"] == "no_model"
     assert storage.get(9999) is None
+
+
+def test_soil_is_optional(pg):
+    record = dict(device_id="a", created_at="2026-01-01T00:00:00+00:00", temperature=20,
+                  humidity=50, simulated=0, ai_status="pending")   # без soil і soil_raw
+    row = storage.get(storage.add(record, b"\xff\xd8x"))
+    assert row["soil"] is None and row["soil_raw"] is None
+
+
+def test_add_is_atomic(pg):
+    broken = dict(device_id="a", created_at="2026-01-01T00:00:00+00:00", temperature=20,
+                  simulated=0, ai_status="pending")                # немає humidity
+    with pytest.raises(KeyError):
+        storage.add(broken, b"\xff\xd8x")
+    assert storage.history(None, 50) == []
 
 
 def test_decide_uncertain_when_not_confident_or_close_second():
@@ -82,10 +116,7 @@ def test_probabilities_tta_with_fake_session():
             return [np.tile(np.array([[0.0, 5.0, 0.0]], np.float32), (n, 1))]
 
     meta = {"resize_shortest": 256, "crop": 224, "mean": [0.5] * 3, "std": [0.5] * 3}
-    from PIL import Image
-    import io
     buffer = io.BytesIO()
     Image.new("RGB", (320, 240), "green").save(buffer, "JPEG")
     probs = ai._probabilities(FakeSession(), meta, buffer.getvalue())
     assert probs.shape == (3,) and abs(probs.sum() - 1) < 1e-5 and probs.argmax() == 1
-
