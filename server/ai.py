@@ -9,8 +9,12 @@ import numpy as np
 from PIL import Image
 
 MODEL_DIR = Path(os.getenv("MODEL_DIR", Path(__file__).parent / "models"))
-# Якщо впевненість нижча за поріг, чесно кажемо "не впевнені".
-MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.6"))
+# Модель навчена на PlantVillage (листки овочів і плодових), а в реальній теплиці
+# кадри інші. Тому діагноз показуємо лише тоді, коли модель впевнена і чітко
+# відрізняє найімовірніший клас від другого. Інакше категорія = "uncertain".
+MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.7"))
+# Мінімальний відрив між 1-м і 2-м класом (частки одиниці)
+MIN_MARGIN = float(os.getenv("MIN_MARGIN", "0.2"))
 
 _lock = threading.Lock()
 _session = None
@@ -74,14 +78,42 @@ def _load():
     return _session, _meta
 
 
-def analyze(image_bytes: bytes) -> dict:
-    """Повертає назву класу, категорію та впевненість моделі."""
-    session, meta = _load()
-    logits = session.run(None, {session.get_inputs()[0].name: preprocess(image_bytes, meta)})[0][0]
-    exp = np.exp(logits - logits.max())
-    probabilities = exp / exp.sum()
-    best = int(probabilities.argmax())
+def _probabilities(session, meta, image_bytes: bytes) -> np.ndarray:
+    """Імовірності класів, усереднені за кадром і його дзеркальним відбиттям (TTA)."""
+    batch = preprocess(image_bytes, meta)
+    batch = np.concatenate([batch, batch[:, :, :, ::-1]], axis=0).astype(np.float32)
+    batch = np.ascontiguousarray(batch)
+    name = session.get_inputs()[0].name
+    # Модель, експортована з фіксованим batch=1, обробляємо по одному кадру
+    try:
+        logits = session.run(None, {name: batch})[0]
+    except Exception:
+        logits = np.concatenate(
+            [session.run(None, {name: batch[i:i + 1]})[0] for i in range(len(batch))]
+        )
+    logits = logits - logits.max(axis=1, keepdims=True)
+    exp = np.exp(logits)
+    return (exp / exp.sum(axis=1, keepdims=True)).mean(axis=0)
+
+
+def decide(probabilities: np.ndarray, labels: list[str]) -> dict:
+    """Перетворює імовірності на відповідь. Окремо від ONNX, щоб легко тестувати."""
+    order = probabilities.argsort()[::-1]
+    best, second = int(order[0]), int(order[1])
     confidence = float(probabilities[best])
-    label = meta["labels"][best]
-    category = categorize(label) if confidence >= MIN_CONFIDENCE else "uncertain"
-    return {"label": label, "category": category, "confidence": round(confidence, 4)}
+    margin = confidence - float(probabilities[second])
+    label = labels[best]
+    sure = confidence >= MIN_CONFIDENCE and margin >= MIN_MARGIN
+    return {
+        "label": label,
+        "category": categorize(label) if sure else "uncertain",
+        "confidence": round(confidence, 4),
+        "margin": round(margin, 4),
+        "top3": [(labels[int(i)], round(float(probabilities[int(i)]), 4)) for i in order[:3]],
+    }
+
+
+def analyze(image_bytes: bytes) -> dict:
+    """Повертає назву класу, категорію, впевненість моделі та топ-3 варіанти."""
+    session, meta = _load()
+    return decide(_probabilities(session, meta, image_bytes), meta["labels"])

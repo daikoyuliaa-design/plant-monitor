@@ -104,46 +104,57 @@ def _db():
 
 def add(record: dict, photo: bytes) -> int:
     """Зберігає показники, фото і запис AI. Повертає id вимірювання."""
-    with _db() as db:
-        device = db.execute(
-            "SELECT id FROM devices WHERE device_id = ?", (record["device_id"],)
-        ).fetchone()
-        if device:
-            device_pk = device["id"]
-        else:
-            device_pk = db.execute(
-                "INSERT INTO devices (device_id, name) VALUES (?, ?)",
-                (record["device_id"], record["device_id"]),
+    stale_files = []
+    new_file = None
+    try:
+        with _db() as db:
+            device = db.execute(
+                "SELECT id FROM devices WHERE device_id = ?", (record["device_id"],)
+            ).fetchone()
+            if device:
+                device_pk = device["id"]
+            else:
+                device_pk = db.execute(
+                    "INSERT INTO devices (device_id, name) VALUES (?, ?)",
+                    (record["device_id"], record["device_id"]),
+                ).lastrowid
+
+            row_id = db.execute(
+                "INSERT INTO measurements "
+                "(device_pk, created_at, temperature, humidity, soil, soil_raw, simulated) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (device_pk, record["created_at"], record["temperature"], record["humidity"],
+                 record["soil"], record["soil_raw"], record.get("simulated", 0)),
             ).lastrowid
 
-        row_id = db.execute(
-            "INSERT INTO measurements "
-            "(device_pk, created_at, temperature, humidity, soil, soil_raw, simulated) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?)",
-            (device_pk, record["created_at"], record["temperature"], record["humidity"],
-             record["soil"], record["soil_raw"], record.get("simulated", 0)),
-        ).lastrowid
+            name = f"{row_id}.jpg"
+            new_file = PHOTO_DIR / name
+            new_file.write_bytes(photo)
+            photo_id = db.execute(
+                "INSERT INTO photos (measurement_id, file_name) VALUES (?, ?)", (row_id, name)
+            ).lastrowid
+            db.execute(
+                "INSERT INTO ai_results (photo_id, status) VALUES (?, ?)",
+                (photo_id, record.get("ai_status", "pending")),
+            )
 
-        name = f"{row_id}.jpg"
-        (PHOTO_DIR / name).write_bytes(photo)
-        photo_id = db.execute(
-            "INSERT INTO photos (measurement_id, file_name) VALUES (?, ?)", (row_id, name)
-        ).lastrowid
-        db.execute(
-            "INSERT INTO ai_results (photo_id, status) VALUES (?, ?)",
-            (photo_id, record.get("ai_status", "pending")),
-        )
+            # Старі фото лише позначаємо в базі, а з диска видалимо після коміту
+            old = db.execute(
+                "SELECT id, file_name FROM photos WHERE file_name IS NOT NULL "
+                "ORDER BY id DESC LIMIT -1 OFFSET ?", (MAX_PHOTOS,)
+            ).fetchall()
+            for item in old:
+                stale_files.append(PHOTO_DIR / item["file_name"])
+                db.execute("UPDATE photos SET file_name = NULL WHERE id = ?", (item["id"],))
+    except Exception:
+        # Транзакція відкотилась: прибираємо фото, на яке немає запису в базі
+        if new_file is not None:
+            new_file.unlink(missing_ok=True)
+        raise
 
-        # Видаляємо старі фото з диска, показники в таблиці залишаються
-        old = db.execute(
-            "SELECT id, file_name FROM photos WHERE file_name IS NOT NULL "
-            "ORDER BY id DESC LIMIT -1 OFFSET ?", (MAX_PHOTOS,)
-        ).fetchall()
-        for item in old:
-            (PHOTO_DIR / item["file_name"]).unlink(missing_ok=True)
-            db.execute("UPDATE photos SET file_name = NULL WHERE id = ?", (item["id"],))
+    for path in stale_files:
+        path.unlink(missing_ok=True)
     return row_id
-
 
 def set_ai(row_id: int, status: str, result: dict | None = None) -> None:
     """Записує результат AI для вимірювання row_id."""
@@ -155,7 +166,6 @@ def set_ai(row_id: int, status: str, result: dict | None = None) -> None:
             (status, result.get("label"), result.get("category"),
              result.get("confidence"), row_id),
         )
-
 
 def history(device_id: str | None = None, limit: int = 50) -> list[dict]:
     """Останні записи, нові спочатку."""

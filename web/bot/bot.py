@@ -121,8 +121,10 @@ def guard(func_):
     @wraps(func_)
     async def wrapper(update: Update, context: ContextTypes.DEFAULT_TYPE):
         chat_id = update.effective_chat.id
-        if ALLOWED and chat_id not in ALLOWED:
-            await update.message.reply_text(f"⛔ Доступ закрито. Ваш chat ID: {chat_id}")
+        if chat_id not in ALLOWED:
+            await update.message.reply_text(
+                f"⛔ Доступ закрито. Ваш chat ID: {chat_id}. "
+                "Додайте його в ALLOWED_CHAT_IDS у файлі .env")
             return
         try:
             await func_(update, context)
@@ -131,7 +133,6 @@ def guard(func_):
             await update.message.reply_text(
                 f"Не вдалося зв'язатися із сервером ({SERVER_URL}). Він запущений?")
     return wrapper
-
 
 async def send_photo_or_text(bot, chat_id, row_id, caption):
     photo = await api_photo(row_id) if row_id else None

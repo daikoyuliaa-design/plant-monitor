@@ -53,3 +53,39 @@ def test_storage_tables_are_linked(tmp_path, monkeypatch):
     assert len(storage.history("a", 50)) == 2 and len(storage.history("b", 50)) == 1
     assert storage.get(first)["ai_status"] == "no_model"
     assert storage.get(9999) is None
+
+
+def test_decide_uncertain_when_not_confident_or_close_second():
+    import numpy as np
+    labels = ["Healthy Tomato Plant", "Tomato with Early Blight", "Tomato with Late Blight"]
+    sure = ai.decide(np.array([0.05, 0.9, 0.05]), labels)
+    assert sure["category"] == "fungal" and sure["label"] == "Tomato with Early Blight"
+    low = ai.decide(np.array([0.3, 0.5, 0.2]), labels)           # впевненість < порогу
+    assert low["category"] == "uncertain"
+    close = ai.decide(np.array([0.05, 0.40, 0.55]), labels)      # другий клас надто близько
+    assert close["category"] == "uncertain"
+    assert len(sure["top3"]) == 3
+
+
+def test_probabilities_tta_with_fake_session():
+    import numpy as np
+
+    class FakeInput:
+        name = "pixel_values"
+
+    class FakeSession:
+        def get_inputs(self):
+            return [FakeInput()]
+
+        def run(self, _, feed):
+            n = feed["pixel_values"].shape[0]
+            return [np.tile(np.array([[0.0, 5.0, 0.0]], np.float32), (n, 1))]
+
+    meta = {"resize_shortest": 256, "crop": 224, "mean": [0.5] * 3, "std": [0.5] * 3}
+    from PIL import Image
+    import io
+    buffer = io.BytesIO()
+    Image.new("RGB", (320, 240), "green").save(buffer, "JPEG")
+    probs = ai._probabilities(FakeSession(), meta, buffer.getvalue())
+    assert probs.shape == (3,) and abs(probs.sum() - 1) < 1e-5 and probs.argmax() == 1
+
