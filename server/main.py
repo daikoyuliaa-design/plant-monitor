@@ -2,7 +2,7 @@
 import logging
 import os
 import secrets
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,8 +42,9 @@ async def upload(
     x_device_id: str = Header(min_length=1, max_length=64),
     x_temperature: float = Header(ge=-40, le=125),
     x_humidity: float = Header(ge=0, le=100),
-    x_soil: float = Header(ge=0, le=100),
-    x_soil_raw: int = Header(ge=0, le=4095),
+    x_soil: float | None = Header(default=None, ge=0, le=100),
+    x_soil_raw: int | None = Header(default=None, ge=0, le=4095),
+    x_age_seconds: int = Header(default=0, ge=0, le=31_536_000),
     x_simulated: int = Header(default=0, ge=0, le=1),
     x_api_key: str = Header(default=""),
 ):
@@ -62,10 +63,11 @@ async def upload(
         raise HTTPException(400, "Це не JPEG-фото")
 
     has_model = ai.model_available()
+    taken_at = datetime.now(timezone.utc) - timedelta(seconds=x_age_seconds)
     row_id = storage.add(
         {
             "device_id": x_device_id,
-            "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+            "created_at": taken_at.isoformat(timespec="seconds"),
             "temperature": x_temperature,
             "humidity": x_humidity,
             "soil": x_soil,
@@ -75,8 +77,9 @@ async def upload(
         },
         photo,
     )
-    log.info("#%s %s T=%s H=%s soil=%s raw=%s photo=%s bytes",
-             row_id, x_device_id, x_temperature, x_humidity, x_soil, x_soil_raw, len(photo))
+    log.info("#%s %s T=%s H=%s soil=%s raw=%s age=%ss photo=%s bytes",
+             row_id, x_device_id, x_temperature, x_humidity, x_soil, x_soil_raw,
+             x_age_seconds, len(photo))
     if x_soil_raw == 4095:
         log.warning("soil_raw=4095 - перевірте датчик ґрунту")
     if has_model:
