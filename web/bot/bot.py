@@ -251,8 +251,9 @@ async def check_updates(context: ContextTypes.DEFAULT_TYPE):
                 alerts.append((r["id"], f"🚨 Нове сповіщення ({when:%d.%m %H:%M})\n{describe_ai(r)}"))
         state["alerted_ids"] = state["alerted_ids"][-200:]
 
-    # Сухий ґрунт: один раз, поки вологість не відновиться
-    if rows:
+    # Сухий ґрунт: один раз, поки вологість не відновиться.
+    # Якщо датчика ґрунту немає (soil = None), цю перевірку пропускаємо.
+    if rows and rows[0]["soil"] is not None:
         soil = rows[0]["soil"]
         if soil < DRY_THRESHOLD and not state["dry_alert"]:
             state["dry_alert"] = True
