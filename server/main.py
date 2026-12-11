@@ -9,7 +9,7 @@ from datetime import datetime, timedelta, timezone
 
 from fastapi import BackgroundTasks, FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import Response
 
 import ai
 import storage
@@ -47,9 +47,8 @@ async def upload(
     x_humidity: float = Header(ge=0, le=100),
     x_soil: float | None = Header(default=None, ge=0, le=100),
     x_soil_raw: int | None = Header(default=None, ge=0, le=4095),
+    x_age_seconds: int = Header(default=0, ge=0, le=31_536_000),
     x_simulated: int = Header(default=0, ge=0, le=1),
-    # Скільки секунд тому зроблено фото (для знімків, відкладених на SD-карту)
-    x_age_seconds: int = Header(default=0, ge=0, le=7 * 24 * 3600),
     x_api_key: str = Header(default=""),
 ):
     if API_KEY and not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
@@ -67,11 +66,11 @@ async def upload(
         raise HTTPException(400, "Це не JPEG-фото")
 
     has_model = ai.model_available()
+    taken_at = datetime.now(timezone.utc) - timedelta(seconds=x_age_seconds)
     row_id = storage.add(
         {
             "device_id": x_device_id,
-            "created_at": (datetime.now(timezone.utc) - timedelta(seconds=x_age_seconds))
-            .isoformat(timespec="seconds"),
+            "created_at": taken_at.isoformat(timespec="seconds"),
             "temperature": x_temperature,
             "humidity": x_humidity,
             "soil": x_soil,
@@ -81,8 +80,9 @@ async def upload(
         },
         photo,
     )
-    log.info("#%s %s T=%s H=%s soil=%s raw=%s photo=%s bytes",
-             row_id, x_device_id, x_temperature, x_humidity, x_soil, x_soil_raw, len(photo))
+    log.info("#%s %s T=%s H=%s soil=%s raw=%s age=%ss photo=%s bytes",
+             row_id, x_device_id, x_temperature, x_humidity, x_soil, x_soil_raw,
+             x_age_seconds, len(photo))
     if x_soil_raw == 4095:
         log.warning("soil_raw=4095 - перевірте датчик ґрунту")
     if has_model:
@@ -106,18 +106,15 @@ def history(device_id: str | None = None, limit: int = Query(50, ge=1, le=500)):
 
 @app.get("/api/photos/{row_id}")
 def photo(row_id: int):
-    row = storage.get(row_id)
-    if not row or not row["photo"]:
+    data = storage.get_photo(row_id)
+    if data is None:
         raise HTTPException(404, "Фото не знайдено")
-    path = storage.PHOTO_DIR / row["photo"]
-    if not path.is_file():
-        raise HTTPException(404, "Фото не знайдено")
-    return FileResponse(path, media_type="image/jpeg")
+    return Response(content=data, media_type="image/jpeg")
 
 
 @app.get("/api/export")
 def export(key: str = ""):
-    """ZIP з усіма фото й таблицею data.csv. Відкрийте в браузері: /api/export?key=КЛЮЧ"""
+    """ZIP з таблицею data.csv і фото, які ще є в базі. Відкрийте в браузері: /api/export?key=КЛЮЧ"""
     if API_KEY and not secrets.compare_digest(key.encode(), API_KEY.encode()):
         raise HTTPException(401, "Потрібен ?key=...")
     rows = storage.all_rows()
@@ -130,8 +127,9 @@ def export(key: str = ""):
             writer.writerows(rows)
         archive.writestr("data.csv", table.getvalue())
         for row in rows:
-            if row["photo"] and (storage.PHOTO_DIR / row["photo"]).is_file():
-                archive.write(storage.PHOTO_DIR / row["photo"], f"photos/{row['photo']}")
+            data = storage.get_photo(row["id"]) if row["photo"] else None
+            if data is not None:
+                archive.writestr(f"photos/{row['photo']}", data)
     return Response(
         buffer.getvalue(),
         media_type="application/zip",

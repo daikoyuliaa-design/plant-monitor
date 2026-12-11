@@ -1,4 +1,6 @@
-# Вебсайт і база даних (учасник №3)
+# Telegram-бот і база даних (учасник №3)
 
-Кладіть файли сайту сюди. Дані беріть із API, описаного в `docs/API.md`.
-Тимчасова база - `server/storage.py` (SQLite), її можна замінити на PostgreSQL.
+- `bot/` - Telegram-бот, інструкція в `bot/README.md`.
+- База даних - `server/storage.py` (SQLite, таблиці plants, devices, measurements, photos, ai_results).
+  Формат відповідей API не змінився (`docs/API.md`).
+- Сайт: поки не робимо. Адресу сервера в коді сайту краще винести в одну змінну.

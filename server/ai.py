@@ -9,12 +9,14 @@ import numpy as np
 from PIL import Image
 
 MODEL_DIR = Path(os.getenv("MODEL_DIR", Path(__file__).parent / "models"))
-# Якщо впевненість нижча за поріг, чесно кажемо "не впевнені".
-MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.6"))
-# Якщо друга за ймовірністю відповідь майже така ж, як перша, модель вагається.
-MIN_MARGIN = float(os.getenv("MIN_MARGIN", "0.15"))
+# Модель навчена на PlantVillage (листки овочів і плодових), а в реальній теплиці
+# кадри інші. Тому діагноз показуємо лише тоді, коли модель впевнена і чітко
+# відрізняє найімовірніший клас від другого. Інакше категорія = "uncertain".
+MIN_CONFIDENCE = float(os.getenv("MIN_CONFIDENCE", "0.7"))
+# Мінімальний відрив між 1-м і 2-м класом (частки одиниці)
+MIN_MARGIN = float(os.getenv("MIN_MARGIN", "0.2"))
 # Через кому слова з назв класів, наприклад "tomato,pepper": модель обирає лише серед них.
-# Порожньо = усі 38 класів. Так можна відсікти культури, яких у теплиці немає.
+# Порожньо = усі класи моделі. Так відсікаємо культури, яких у теплиці немає.
 CROP_FILTER = tuple(w.strip().lower() for w in os.getenv("CROP_FILTER", "").split(",") if w.strip())
 # Частка зелених пікселів нижче цього порогу: у кадрі, схоже, немає рослини.
 MIN_GREEN_FRACTION = float(os.getenv("MIN_GREEN_FRACTION", "0.04"))
@@ -82,6 +84,14 @@ def check_photo(image_bytes: bytes) -> str | None:
     return None
 
 
+def _allowed_classes(labels: list[str]) -> list[int] | None:
+    """Номери класів, дозволені CROP_FILTER (None = без обмежень)."""
+    if not CROP_FILTER:
+        return None
+    allowed = [i for i, name in enumerate(labels) if any(w in name.lower() for w in CROP_FILTER)]
+    return allowed or None
+
+
 def _load():
     global _session, _meta
     with _lock:
@@ -97,29 +107,50 @@ def _load():
     return _session, _meta
 
 
-def analyze(image_bytes: bytes) -> dict:
-    """Повертає назву класу, категорію, впевненість і три найімовірніші відповіді."""
-    problem = check_photo(image_bytes)
-    if problem:
-        return {"label": "", "category": problem, "confidence": 0.0, "top3": []}
-    session, meta = _load()
-    logits = session.run(None, {session.get_inputs()[0].name: preprocess(image_bytes, meta)})[0][0]
-    labels = meta["labels"]
-    if CROP_FILTER:  # залишаємо лише потрібні культури
-        allowed = [i for i, name in enumerate(labels) if any(w in name.lower() for w in CROP_FILTER)]
-        if allowed:
-            masked = np.full_like(logits, -1e9)
-            masked[allowed] = logits[allowed]
-            logits = masked
-    exp = np.exp(logits - logits.max())
-    probabilities = exp / exp.sum()
-    order = np.argsort(probabilities)[::-1]
+def _probabilities(session, meta, image_bytes: bytes, allowed: list[int] | None = None) -> np.ndarray:
+    """Імовірності класів, усереднені за кадром і його дзеркальним відбиттям (TTA)."""
+    batch = preprocess(image_bytes, meta)
+    batch = np.concatenate([batch, batch[:, :, :, ::-1]], axis=0).astype(np.float32)
+    batch = np.ascontiguousarray(batch)
+    name = session.get_inputs()[0].name
+    # Модель, експортована з фіксованим batch=1, обробляємо по одному кадру
+    try:
+        logits = session.run(None, {name: batch})[0]
+    except Exception:
+        logits = np.concatenate(
+            [session.run(None, {name: batch[i:i + 1]})[0] for i in range(len(batch))]
+        )
+    if allowed is not None:  # CROP_FILTER: ймовірність лишається лише в дозволених класах
+        masked = np.full_like(logits, -1e9)
+        masked[:, allowed] = logits[:, allowed]
+        logits = masked
+    logits = logits - logits.max(axis=1, keepdims=True)
+    exp = np.exp(logits)
+    return (exp / exp.sum(axis=1, keepdims=True)).mean(axis=0)
+
+
+def decide(probabilities: np.ndarray, labels: list[str]) -> dict:
+    """Перетворює імовірності на відповідь. Окремо від ONNX, щоб легко тестувати."""
+    order = probabilities.argsort()[::-1]
     best, second = int(order[0]), int(order[1])
     confidence = float(probabilities[best])
     margin = confidence - float(probabilities[second])
     label = labels[best]
     sure = confidence >= MIN_CONFIDENCE and margin >= MIN_MARGIN
-    category = categorize(label) if sure else "uncertain"
-    top3 = [{"label": labels[int(i)], "confidence": round(float(probabilities[int(i)]), 4)}
-            for i in order[:3]]
-    return {"label": label, "category": category, "confidence": round(confidence, 4), "top3": top3}
+    return {
+        "label": label,
+        "category": categorize(label) if sure else "uncertain",
+        "confidence": round(confidence, 4),
+        "margin": round(margin, 4),
+        "top3": [(labels[int(i)], round(float(probabilities[int(i)]), 4)) for i in order[:3]],
+    }
+
+
+def analyze(image_bytes: bytes) -> dict:
+    """Повертає назву класу, категорію, впевненість моделі та топ-3 варіанти."""
+    problem = check_photo(image_bytes)
+    if problem:  # 'bad_photo' або 'no_plant': мітки немає, бот просить перезняти
+        return {"label": "", "category": problem, "confidence": 0.0, "margin": 0.0, "top3": []}
+    session, meta = _load()
+    allowed = _allowed_classes(meta["labels"])
+    return decide(_probabilities(session, meta, image_bytes, allowed), meta["labels"])

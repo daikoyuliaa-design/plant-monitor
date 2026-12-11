@@ -31,7 +31,9 @@
  "ai_category": "fungal", "ai_confidence": 0.87}
 ```
 `ai_status`: pending, done, no_model, error.
-`ai_category`: healthy, fungal, bacterial, viral, pest, other, uncertain.
+`ai_category`: healthy, fungal, bacterial, viral, pest, other, uncertain, no_plant, bad_photo.
+`uncertain` - модель не впевнена (мітка `ai_label` лише підказка, не діагноз). `no_plant` і `bad_photo` - кадр непридатний (немає рослини, занадто темно чи розмито), `ai_label` порожній: бот має попросити перезняти фото.
+`/api/export` повертає лише ті фото, які ще лишилися в базі (останні MAX_PHOTOS).
 Час у UTC, сайт переводить у місцевий.
 
 ## Для учасника №1: перехід на хмару (HTTPS)
