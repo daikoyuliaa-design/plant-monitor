@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plant Monitor — моніторинг рослин і теплиці</title>
+<meta name="description" content="Система моніторингу рослин і теплиці: камера та датчики стежать за вологістю ґрунту, температурою й станом листя та пишуть вам у Telegram.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🌿%3C/text%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&amp;family=Inter:wght@400;500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Inter',sans-serif;color:#12261B;background:#F4F7F1}
+a{color:#1F7A3E}a:hover{color:#12261B}
+.menu-toggle{position:absolute;right:0;top:12px;width:44px;height:44px;margin:0;opacity:0;cursor:pointer;z-index:3}
+.burger{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:44px;height:44px}
+.burger span{display:block;width:26px;height:3px;border-radius:2px;background:#12261B}
+.menu-toggle:focus-visible + .burger{outline:2px solid #1F7A3E;border-radius:8px}
+.menu{display:none;position:absolute;right:0;top:68px;z-index:2;flex-direction:column;min-width:240px;padding:8px;border-radius:16px;background:#fff;box-shadow:0 8px 30px rgba(18,38,27,.18)}
+.menu a{display:block;padding:14px 16px;border-radius:10px;color:#12261B;text-decoration:none;font-size:17px}
+.menu a:hover{background:#E8F0E5}
+.menu-toggle:checked ~ .menu{display:flex}
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Як дистанційно стежити за вологістю ґрунту в теплиці?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Датчик у ґрунті вимірює вологість, а пристрій надсилає значення на сервер. Поточні показники можна запитати в Telegram-боті командою /status, а історію переглянути командою /history."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Чи можна визначити хворобу рослини за фото?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Камера фотографує листок, а штучний інтелект оцінює знімок на ознаки грибкових, бактеріальних і вірусних хвороб. Це попередня оцінка, а не діагноз, тому за сумніву варто звернутися до агронома."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Як отримувати сповіщення про полив у Telegram?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Підпишіться на бота командою /start. Коли вологість ґрунту опускається нижче заданого порогу, бот надсилає нагадування один раз, доки вологість не відновиться."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Які показники вимірює Plant Monitor?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Температуру й вологість повітря, вологість ґрунту, а також фотографує рослину. Усі дані зберігаються в історії вимірювань."
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div style="max-width:1120px;margin:0 auto;padding:0 24px;box-sizing:border-box">
+
+<div style="position:relative;display:flex;align-items:center;justify-content:space-between;padding:20px 0">
+<a href="#top" style="font-family:'Manrope',sans-serif;font-weight:800;font-size:22px;color:#12261B;text-decoration:none">Plant Monitor</a>
+<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Відкрити меню">
+<label for="menu-toggle" class="burger" aria-hidden="true"><span></span><span></span><span></span></label>
+<nav class="menu">
+<a href="#how">Як це працює</a>
+<a href="#features">Можливості</a>
+<a href="#order">Замовити</a>
+<a href="about.html">Про нас</a>
+</nav>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:56px;padding:56px 0 80px">
+<div style="flex:1 1 440px;display:flex;flex-direction:column;gap:24px">
+<div style="font-size:16px;font-weight:500;color:#1F7A3E">Система моніторингу рослин і теплиці</div>
+<h1 style="margin:0;font-family:'Manrope',sans-serif;font-weight:800;font-size:54px;line-height:1.1">Ваші рослини скажуть, що їм потрібно, ще до того, як стане пізно</h1>
+<p style="margin:0;font-size:19px;line-height:1.6;color:#3C5446">Камера, датчики й штучний інтелект стежать за теплицею цілодобово та пишуть вам у Telegram, коли земля пересохла або на листку з'явилися ознаки хвороби.</p>
+<div style="display:flex;flex-wrap:wrap;gap:16px">
+<a href="#order" style="background:#1F7A3E;color:#fff;padding:16px 28px;border-radius:999px;text-decoration:none;font-weight:500;font-size:17px">Замовити пристрій</a>
+<a href="#how" style="padding:16px 28px;border-radius:999px;border:2px solid #12261B;color:#12261B;text-decoration:none;font-weight:500;font-size:17px">Як це працює</a>
+</div>
+</div>
+<div style="flex:1 1 380px">
+<div data-picture-slot="" style="width:100%;aspect-ratio:4 / 3;background:#DCE8DA;border-radius:24px;display:flex;align-items:center;justify-content:center;color:#3C5446;font-size:16px">Фото пристрою в теплиці</div>
+</div>
+</div>
+
+<div id="how" style="padding:72px 0;display:flex;flex-direction:column;gap:40px">
+<h2 style="margin:0;font-family:'Manrope',sans-serif;font-weight:800;font-size:38px">Три кроки від листка до вашого телефону</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px">
+<div style="background:#fff;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'Manrope',sans-serif;font-weight:800;font-size:40px;color:#1F7A3E">01</div>
+<h3 style="margin:0;font-family:'Manrope',sans-serif;font-size:22px">Спостерігає</h3>
+<p style="margin:0;line-height:1.6;color:#3C5446">Камера фотографує листок зблизька, а датчики вимірюють температуру й вологість повітря та ґрунту.</p>
+</div>
+<div style="background:#fff;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'Manrope',sans-serif;font-weight:800;font-size:40px;color:#1F7A3E">02</div>
+<h3 style="margin:0;font-family:'Manrope',sans-serif;font-size:22px">Аналізує</h3>
+<p style="margin:0;line-height:1.6;color:#3C5446">Дані потрапляють на сервер, де штучний інтелект перевіряє фото на ознаки грибкових, бактеріальних і вірусних хвороб.</p>
+</div>
+<div style="background:#fff;border-radius:20px;padding:32px;display:flex;flex-direction:column;gap:12px">
+<div style="font-family:'Manrope',sans-serif;font-weight:800;font-size:40px;color:#1F7A3E">03</div>
+<h3 style="margin:0;font-family:'Manrope',sans-serif;font-size:22px">Повідомляє</h3>
+<p style="margin:0;line-height:1.6;color:#3C5446">Telegram-бот одразу надсилає фото та висновок, а ще нагадує полити рослину.</p>
+</div>
+</div>
+</div>
+
+<div id="features" style="padding:72px 0;display:flex;flex-direction:column;gap:40px">
+<h2 style="margin:0;font-family:'Manrope',sans-serif;font-weight:800;font-size:38px">Усе, що потрібно, у вашому месенджері</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:32px">
+<div style="border-top:3px solid #1F7A3E;padding-top:20px"><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Показники одним повідомленням</h3><p style="margin:0;line-height:1.6;color:#3C5446">Температура, вологість повітря й ґрунту за командою /status.</p></div>
+<div style="border-top:3px solid #1F7A3E;padding-top:20px"><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Свіже фото за запитом</h3><p style="margin:0;line-height:1.6;color:#3C5446">Подивіться на рослину, не заходячи в теплицю: команда /photo.</p></div>
+<div style="border-top:3px solid #1F7A3E;padding-top:20px"><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Історія вимірювань</h3><p style="margin:0;line-height:1.6;color:#3C5446">Останні записи в таблиці, щоб бачити, як змінюються умови.</p></div>
+<div style="border-top:3px solid #1F7A3E;padding-top:20px"><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Сповіщення без вашої участі</h3><p style="margin:0;line-height:1.6;color:#3C5446">Бот сам напише, якщо ґрунт пересох або ШІ помітив ознаки хвороби.</p></div>
+</div>
+</div>
+
+<div id="faq" style="padding:72px 0;display:flex;flex-direction:column;gap:40px">
+<h2 style="margin:0;font-family:'Manrope',sans-serif;font-weight:800;font-size:38px">Поширені запитання</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:32px">
+<div><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Як дистанційно стежити за вологістю ґрунту в теплиці?</h3><p style="margin:0;line-height:1.6;color:#3C5446">Датчик у ґрунті вимірює вологість, а пристрій надсилає значення на сервер. Поточні показники можна запитати в Telegram-боті командою /status, а історію переглянути командою /history.</p></div>
+<div><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Чи можна визначити хворобу рослини за фото?</h3><p style="margin:0;line-height:1.6;color:#3C5446">Камера фотографує листок, а штучний інтелект оцінює знімок на ознаки грибкових, бактеріальних і вірусних хвороб. Це попередня оцінка, а не діагноз, тому за сумніву варто звернутися до агронома.</p></div>
+<div><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Як отримувати сповіщення про полив у Telegram?</h3><p style="margin:0;line-height:1.6;color:#3C5446">Підпишіться на бота командою /start. Коли вологість ґрунту опускається нижче заданого порогу, бот надсилає нагадування один раз, доки вологість не відновиться.</p></div>
+<div><h3 style="margin:0 0 8px;font-family:'Manrope',sans-serif;font-size:20px">Які показники вимірює Plant Monitor?</h3><p style="margin:0;line-height:1.6;color:#3C5446">Температуру й вологість повітря, вологість ґрунту, а також фотографує рослину. Усі дані зберігаються в історії вимірювань.</p></div>
+</div>
+</div>
+
+<div id="order" style="background:#12261B;border-radius:32px;padding:64px 48px;margin:40px 0 64px;display:flex;flex-direction:column;align-items:flex-start;gap:24px">
+<h2 style="margin:0;font-family:'Manrope',sans-serif;font-weight:800;font-size:40px;line-height:1.15;color:#F4F7F1;max-width:700px">Подивіться на свою теплицю по-новому</h2>
+<p style="margin:0;font-size:18px;line-height:1.6;color:#C9D8CC;max-width:640px">Ціна: [ВАША ЦІНА]. Для замовлення зв'яжіться з нами: [ВАШ КОНТАКТ].</p>
+<a href="#order" style="background:#9BE37A;color:#12261B;padding:16px 28px;border-radius:999px;text-decoration:none;font-weight:700;font-size:17px">Замовити пристрій</a>
+</div>
+
+<div style="padding:0 0 48px;font-size:14px;line-height:1.6;color:#3C5446">Висновок ШІ є попередньою оцінкою, а не діагнозом.</div>
+
+</div>
+</body>
+</html>
