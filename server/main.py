@@ -19,8 +19,8 @@ app = FastAPI(title="Plant Monitor API")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
 
 
-def _load_api_keys() -> list[str]:
-    """Повертає список активних ключів. Порожній список = перевірка вимкнена."""
+def _load_fallback_api_keys() -> list[str]:
+    """Повертає список спільних ключів для перехідного періоду."""
     raw_keys = [
         os.getenv("API_KEY", ""),
         os.getenv("API_KEY_NEXT", ""),
@@ -34,14 +34,25 @@ def _load_api_keys() -> list[str]:
     return keys
 
 
-def _is_valid_api_key(provided: str, allowed_keys: list[str]) -> bool:
-    """Перевіряє ключ проти будь-якого активного ключа (для плавної ротації)."""
+def _is_valid_fallback_key(provided: str, allowed_keys: list[str]) -> bool:
+    """Перевіряє спільний ключ (коли індивідуальний ще не призначено)."""
     if not allowed_keys:
         return True
     if not provided:
         return False
     provided_bytes = provided.encode("utf-8")
     return any(secrets.compare_digest(provided_bytes, key.encode("utf-8")) for key in allowed_keys)
+
+
+def _check_upload_auth(device_id: str, provided_key: str) -> bool:
+    """Спочатку перевіряє індивідуальний ключ пристрою в БД, інакше — спільний ключ."""
+    device_auth = storage.verify_device_key(device_id, provided_key)
+    if device_auth is not None:
+        return device_auth
+    require_device_key = os.getenv("REQUIRE_DEVICE_KEY", "").strip().lower() in {"1", "true", "yes"}
+    if require_device_key:
+        return False
+    return _is_valid_fallback_key(provided_key, _load_fallback_api_keys())
 
 
 def run_ai(row_id: int, photo: bytes) -> None:
@@ -70,9 +81,8 @@ async def upload(
     x_simulated: int = Header(default=0, ge=0, le=1),
     x_api_key: str = Header(default=""),
 ):
-    allowed_keys = _load_api_keys()
-    if not _is_valid_api_key(x_api_key, allowed_keys):
-        raise HTTPException(401, "Неправильний X-Api-Key")
+    if not _check_upload_auth(x_device_id, x_api_key):
+        raise HTTPException(401, "Неправильний X-Api-Key для цього пристрою")
     if request.headers.get("content-type", "").split(";")[0] != "image/jpeg":
         raise HTTPException(415, "Потрібен Content-Type: image/jpeg")
 

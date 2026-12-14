@@ -5,7 +5,7 @@
     plants  1 ──< devices  1 ──< measurements  1 ──1 photos  1 ──1 ai_results
 
 - plants        рослини (назва, вид, місце)
-- devices       пристрої ESP32-CAM; створюються автоматично при першому /upload
+- devices       пристрої ESP32-CAM; мають власний api_key_hash для автентифікації
 - measurements  показники датчиків (температура, вологість повітря, вологість ґрунту)
 - photos        саме фото (JPEG у колонці BYTEA) разом із показниками
 - ai_results    результат AI для фото (статус, назва, категорія, впевненість)
@@ -16,10 +16,13 @@
 Підключення: змінна середовища DATABASE_URL, наприклад
     postgresql://user:password@host/dbname?sslmode=require
 
-Публічні функції: add, set_ai, history, get, get_photo, all_rows.
+Публічні функції: add, set_ai, history, get, get_photo, all_rows,
+                   set_device_api_key, verify_device_key, list_devices.
 Формат відповіді збігається з docs/API.md.
 """
+import hashlib
 import os
+import secrets
 import threading
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -42,11 +45,13 @@ SCHEMA = [
     )""",
     """
     CREATE TABLE IF NOT EXISTS devices (
-        id        BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-        device_id TEXT NOT NULL UNIQUE,       -- те, що пристрій шле в X-Device-Id
-        name      TEXT,
-        plant_id  BIGINT REFERENCES plants(id) ON DELETE SET NULL
+        id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        device_id    TEXT NOT NULL UNIQUE,    -- те, що пристрій шле в X-Device-Id
+        name         TEXT,
+        plant_id     BIGINT REFERENCES plants(id) ON DELETE SET NULL,
+        api_key_hash TEXT                     -- SHA-256 хеш індивідуального ключа пристрою
     )""",
+    "ALTER TABLE devices ADD COLUMN IF NOT EXISTS api_key_hash TEXT",
     """
     CREATE TABLE IF NOT EXISTS measurements (
         id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -149,6 +154,59 @@ def _clean(row: dict) -> dict:
     if isinstance(created, datetime):
         row["created_at"] = created.astimezone(timezone.utc).isoformat(timespec="seconds")
     return row
+
+
+def hash_api_key(raw_key: str) -> str:
+    """Повертає SHA-256 хеш ключа для безпечного зберігання в БД."""
+    return hashlib.sha256(raw_key.strip().encode("utf-8")).hexdigest()
+
+
+def set_device_api_key(device_id: str, raw_key: str, name: str | None = None) -> None:
+    """Реєструє пристрій або оновлює його індивідуальний API-ключ."""
+    clean_id = device_id.strip()
+    if not clean_id:
+        raise ValueError("device_id не може бути порожнім")
+    if not raw_key.strip():
+        raise ValueError("raw_key не може бути порожнім")
+    key_hash = hash_api_key(raw_key)
+    with _db() as db:
+        db.execute(
+            "INSERT INTO devices (device_id, name, api_key_hash) VALUES (%s, %s, %s) "
+            "ON CONFLICT (device_id) DO UPDATE SET "
+            "api_key_hash = EXCLUDED.api_key_hash, "
+            "name = COALESCE(EXCLUDED.name, devices.name)",
+            (clean_id, name or clean_id, key_hash),
+        )
+
+
+def verify_device_key(device_id: str, provided_key: str) -> bool | None:
+    """Перевіряє індивідуальний ключ пристрою.
+
+    Повертає:
+    - True: пристрій має власний ключ у БД і він збігається;
+    - False: пристрій має власний ключ у БД, але переданий ключ невірний;
+    - None: пристрій ще не має власного ключа в БД (перехідний режим).
+    """
+    with _db() as db:
+        row = db.execute(
+            "SELECT api_key_hash FROM devices WHERE device_id = %s",
+            (device_id,),
+        ).fetchone()
+    if row is None or not row["api_key_hash"]:
+        return None
+    if not provided_key:
+        return False
+    return secrets.compare_digest(hash_api_key(provided_key), row["api_key_hash"])
+
+
+def list_devices() -> list[dict]:
+    """Повертає список пристроїв без розкриття хешів ключів."""
+    with _db() as db:
+        rows = db.execute(
+            "SELECT id, device_id, name, (api_key_hash IS NOT NULL) AS has_api_key "
+            "FROM devices ORDER BY id"
+        ).fetchall()
+    return list(rows)
 
 
 def add(record: dict, photo: bytes) -> int:
