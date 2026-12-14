@@ -11,13 +11,37 @@ from fastapi.responses import Response
 import ai
 import storage
 
-API_KEY = os.getenv("API_KEY", "")  # порожній = перевірка вимкнена
 MAX_PHOTO_BYTES = 500_000
 
 log = logging.getLogger("uvicorn.error")
 app = FastAPI(title="Plant Monitor API")
 # Дозволяємо сайту (учасник №3) читати дані з іншої адреси
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["GET"])
+
+
+def _load_api_keys() -> list[str]:
+    """Повертає список активних ключів. Порожній список = перевірка вимкнена."""
+    raw_keys = [
+        os.getenv("API_KEY", ""),
+        os.getenv("API_KEY_NEXT", ""),
+    ]
+    keys: list[str] = []
+    for item in raw_keys:
+        for part in item.split(","):
+            token = part.strip()
+            if token and token not in keys:
+                keys.append(token)
+    return keys
+
+
+def _is_valid_api_key(provided: str, allowed_keys: list[str]) -> bool:
+    """Перевіряє ключ проти будь-якого активного ключа (для плавної ротації)."""
+    if not allowed_keys:
+        return True
+    if not provided:
+        return False
+    provided_bytes = provided.encode("utf-8")
+    return any(secrets.compare_digest(provided_bytes, key.encode("utf-8")) for key in allowed_keys)
 
 
 def run_ai(row_id: int, photo: bytes) -> None:
@@ -42,13 +66,12 @@ async def upload(
     x_device_id: str = Header(min_length=1, max_length=64),
     x_temperature: float = Header(ge=-40, le=125),
     x_humidity: float = Header(ge=0, le=100),
-    x_soil: float | None = Header(default=None, ge=0, le=100),
-    x_soil_raw: int | None = Header(default=None, ge=0, le=4095),
     x_age_seconds: int = Header(default=0, ge=0, le=31_536_000),
     x_simulated: int = Header(default=0, ge=0, le=1),
     x_api_key: str = Header(default=""),
 ):
-    if API_KEY and not secrets.compare_digest(x_api_key.encode(), API_KEY.encode()):
+    allowed_keys = _load_api_keys()
+    if not _is_valid_api_key(x_api_key, allowed_keys):
         raise HTTPException(401, "Неправильний X-Api-Key")
     if request.headers.get("content-type", "").split(";")[0] != "image/jpeg":
         raise HTTPException(415, "Потрібен Content-Type: image/jpeg")
@@ -64,24 +87,29 @@ async def upload(
 
     has_model = ai.model_available()
     taken_at = datetime.now(timezone.utc) - timedelta(seconds=x_age_seconds)
+    # Дані ґрунту ігноруються (передаємо None для сумісності з таблицею в БД)
     row_id = storage.add(
         {
             "device_id": x_device_id,
             "created_at": taken_at.isoformat(timespec="seconds"),
             "temperature": x_temperature,
             "humidity": x_humidity,
-            "soil": x_soil,
-            "soil_raw": x_soil_raw,
+            "soil": None,
+            "soil_raw": None,
             "simulated": x_simulated,
             "ai_status": "pending" if has_model else "no_model",
         },
         photo,
     )
-    log.info("#%s %s T=%s H=%s soil=%s raw=%s age=%ss photo=%s bytes",
-             row_id, x_device_id, x_temperature, x_humidity, x_soil, x_soil_raw,
-             x_age_seconds, len(photo))
-    if x_soil_raw == 4095:
-        log.warning("soil_raw=4095 - перевірте датчик ґрунту")
+    log.info(
+        "#%s %s T=%s H=%s age=%ss photo=%s bytes",
+        row_id,
+        x_device_id,
+        x_temperature,
+        x_humidity,
+        x_age_seconds,
+        len(photo),
+    )
     if has_model:
         # Відповідаємо пристрою одразу, а AI працює після відповіді
         background.add_task(run_ai, row_id, photo)
