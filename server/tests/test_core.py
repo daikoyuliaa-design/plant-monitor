@@ -39,6 +39,14 @@ def test_categories():
     assert ai.categorize("Tomato Mosaic Virus") == "viral"
     assert ai.categorize("Tomato with Spider Mites or Two-spotted Spider Mite") == "pest"
     assert ai.categorize("Something new") == "other"
+    # назви класів власної моделі: культура__стан
+    assert ai.categorize("tomato__late_blight") == "fungal"
+    assert ai.categorize("tomato__cladosporiosis") == "fungal"
+    assert ai.categorize("cucumber__downy_mildew") == "fungal"
+    assert ai.categorize("cucumber__anthracnose") == "fungal"
+    assert ai.categorize("squash__powdery_mildew") == "fungal"
+    assert ai.categorize("pepper__healthy") == "healthy"
+    assert ai.categorize("other__not_target") == "other"
 
 
 def test_preprocess_shape():
