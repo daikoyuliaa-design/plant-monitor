@@ -97,27 +97,30 @@ def fmt(value, unit=""):
 def describe_ai(row: dict) -> str:
     status = row.get("ai_status")
     if status == "no_model":
-        return "🤖 Модель AI ще не підключена, аналізу немає."
+        return " Модель AI ще не підключена, аналізу немає."
     if status == "pending":
-        return "⏳ Аналіз AI ще не завершено."
+        return " Аналіз AI ще не завершено."
     if status == "error":
-        return "❌ Помилка під час аналізу AI."
+        return " Помилка під час аналізу AI."
+
+    category = row.get("ai_category")
+    if category == "bad_photo":
+        return " Кадр занадто темний, засвічений або розмитий. Перезніміть за кращого освітлення."
+    if category == "no_plant":
+        return " У кадрі не виявлено листка рослини. Перевірте ракурс камери та зробіть нове фото."
+
     pct = f"{(row.get('ai_confidence') or 0) * 100:.0f}%"
-    label, category = row.get("ai_label"), row.get("ai_category")
+    label = row.get("ai_label")
     if category == "healthy":
-        text = f"✅ Ознак хвороби не виявлено ({label}, впевненість {pct})"
-    elif category in ("no_plant", "bad_photo"):
-        reason = "на кадрі не видно рослини" if category == "no_plant" else "кадр темний або нечіткий"
-        text = f"📷 Аналіз неможливий: {reason}. Перезніміть фото."
+        text = f" Ознак хвороби не виявлено ({label}, впевненість {pct})"
     elif category == "uncertain":
-        text = f"❓ Модель не впевнена у результаті ({pct}). Спробуйте інше фото."
+        text = f" Модель не впевнена у результаті ({pct}). Спробуйте інше фото."
     else:
         kind = CATEGORY_UA.get(category, "")
-        text = f"⚠️ Можливі ознаки хвороби: {label}"
+        text = f" Можливі ознаки хвороби: {label}"
         text += f"\nТип: {kind}" if kind else ""
         text += f"\nВпевненість моделі: {pct}"
     return text + "\n\nЦе попередня оцінка AI, а не діагноз."
-
 
 def guard(func_):
     """Пускає до команди лише дозволені чати."""
@@ -126,7 +129,7 @@ def guard(func_):
         chat_id = update.effective_chat.id
         if chat_id not in ALLOWED:
             await update.message.reply_text(
-                f"⛔ Доступ закрито. Ваш chat ID: {chat_id}. "
+                f" Доступ закрито. Ваш chat ID: {chat_id}. "
                 "Додайте його в ALLOWED_CHAT_IDS у файлі .env")
             return
         try:
