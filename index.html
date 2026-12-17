@@ -1,0 +1,1728 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Monitor — Комп’ютерний зір для теплиць і розсадників</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-dark: #071510;
+      --bg-dark-2: #0a1a14;
+      --bg-card-dark: rgba(16, 38, 29, 0.72);
+      --border-dark: rgba(24, 201, 126, 0.18);
+      --bg-light: #f6f8f6;
+      --bg-sage: #eef4f0;
+      --bg-white: #ffffff;
+      --border-light: #dce4de;
+      --text-dark: #0b1c15;
+      --text-muted: #4b5d54;
+      --text-light: #f2f7f4;
+      --text-light-muted: #9eb3a8;
+      --emerald: #18c97e;
+      --emerald-deep: #0fa365;
+      --lime: #a3e635;
+      --amber: #f59e0b;
+      --cyan: #38bdf8;
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 24px;
+      --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      --font-display: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+      --container: 1220px;
+      --shadow-card: 0 12px 32px rgba(7, 21, 16, 0.06);
+      --shadow-glow: 0 0 40px rgba(24, 201, 126, 0.16);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      color: var(--text-dark);
+      background: var(--bg-light);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-display);
+      margin: 0;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    p { margin: 0; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select, textarea { font-family: inherit; }
+
+    .container {
+      width: 100%;
+      max-width: var(--container);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* ===== UTILITIES ===== */
+    .section { padding: 92px 0; position: relative; }
+    .section-dark { background: var(--bg-dark); color: var(--text-light); }
+    .section-dark-2 { background: var(--bg-dark-2); color: var(--text-light); }
+    .section-light { background: var(--bg-light); color: var(--text-dark); }
+    .section-white { background: var(--bg-white); color: var(--text-dark); }
+    .section-sage { background: var(--bg-sage); color: var(--text-dark); }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      background: rgba(24, 201, 126, 0.12);
+      color: var(--emerald);
+      border: 1px solid rgba(24, 201, 126, 0.28);
+      margin-bottom: 18px;
+    }
+    .section-light .eyebrow, .section-white .eyebrow, .section-sage .eyebrow {
+      background: rgba(15, 163, 101, 0.1);
+      color: #0b7a4b;
+      border-color: rgba(15, 163, 101, 0.22);
+    }
+    .eyebrow-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .section-header { max-width: 700px; margin-bottom: 48px; }
+    .section-header h2 { font-size: clamp(28px, 3.6vw, 42px); margin-bottom: 14px; }
+    .section-header p { font-size: 16.5px; color: var(--text-muted); }
+    .section-dark .section-header p, .section-dark-2 .section-header p { color: var(--text-light-muted); }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-size: 14.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+    .btn-primary {
+      background: var(--emerald);
+      color: #042114;
+      box-shadow: 0 8px 24px rgba(24, 201, 126, 0.25);
+    }
+    .btn-primary:hover { background: #22de8e; transform: translateY(-1px); }
+    .btn-ghost-dark {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-light);
+      border-color: rgba(255, 255, 255, 0.16);
+    }
+    .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.28); }
+    .btn-sm { padding: 9px 16px; font-size: 13.5px; border-radius: 10px; }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(20px);
+      transition: opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+
+    /* ===== NAVBAR ===== */
+    .navbar {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      background: rgba(7, 21, 16, 0.82);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .nav-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 72px;
+      gap: 16px;
+    }
+    .logo {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text-light);
+      letter-spacing: -0.02em;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-light-muted);
+    }
+    .nav-links a:hover { color: var(--text-light); }
+    .nav-actions { display: flex; align-items: center; gap: 10px; }
+
+    .lang-toggle {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      padding: 3px;
+    }
+    .lang-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-light-muted);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .lang-btn.active { background: var(--emerald); color: #042114; }
+
+    .hamburger {
+      display: none;
+      width: 40px; height: 40px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-light);
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .mobile-menu {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      padding: 16px 24px 22px;
+      background: #071510;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .mobile-menu.open { display: flex; }
+    .mobile-menu a { color: var(--text-light); font-size: 15px; padding: 6px 0; }
+
+    /* ===== HERO ===== */
+    .hero {
+      padding: 132px 0 68px;
+      background:
+        radial-gradient(circle at 80% 25%, rgba(24, 201, 126, 0.16), transparent 44%),
+        radial-gradient(circle at 12% 85%, rgba(163, 230, 53, 0.08), transparent 40%),
+        linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        var(--bg-dark);
+      background-size: auto, auto, 48px 48px, 48px 48px, auto;
+      color: var(--text-light);
+      overflow: hidden;
+    }
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.08fr 1fr;
+      gap: 44px;
+      align-items: center;
+    }
+    .hero h1 {
+      font-size: clamp(34px, 4.6vw, 56px);
+      font-weight: 800;
+      margin-bottom: 20px;
+    }
+    .hero h1 .accent { color: var(--emerald); }
+    .hero-lead {
+      font-size: 17px;
+      color: var(--text-light-muted);
+      max-width: 560px;
+      margin-bottom: 30px;
+    }
+    .hero-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
+
+    .hero-card {
+      position: relative;
+      background: rgba(12, 32, 24, 0.85);
+      border: 1px solid rgba(24, 201, 126, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+      box-shadow: var(--shadow-glow), 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .hero-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12px;
+      color: var(--text-light-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(24, 201, 126, 0.14);
+      color: var(--emerald);
+      font-weight: 600;
+    }
+    .tg-toast-hero {
+      position: absolute;
+      left: -18px;
+      bottom: 22px;
+      background: #0d2219;
+      border: 1px solid rgba(245, 158, 11, 0.5);
+      border-radius: 14px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.45);
+      animation: floatToast 4.5s ease-in-out infinite;
+      max-width: 270px;
+    }
+    @keyframes floatToast {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes scanDown {
+      0% { transform: translateY(0); opacity: 0.1; }
+      15% { opacity: 0.9; }
+      85% { opacity: 0.9; }
+      100% { transform: translateY(250px); opacity: 0.1; }
+    }
+    @keyframes railSlide {
+      0%, 100% { transform: translateX(0px); }
+      50% { transform: translateX(26px); }
+    }
+    .scan-bar { animation: scanDown 3.6s linear infinite; }
+    .rail-mover { animation: railSlide 6s ease-in-out infinite; }
+
+    .hero-stats {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+    }
+    .stat-tile {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+    }
+    .stat-val {
+      font-family: var(--font-display);
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--lime);
+      margin-bottom: 4px;
+    }
+    .stat-lbl { font-size: 13px; color: var(--text-light-muted); line-height: 1.4; }
+
+    /* ===== GRIDS & CARDS ===== */
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 28px; }
+
+    .card-light {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      box-shadow: var(--shadow-card);
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .card-light:hover { transform: translateY(-3px); border-color: rgba(24, 201, 126, 0.45); }
+    .icon-box {
+      width: 46px; height: 46px;
+      border-radius: 12px;
+      background: rgba(24, 201, 126, 0.12);
+      color: var(--emerald-deep);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 18px;
+    }
+    .card-light h3 { font-size: 18px; margin-bottom: 10px; }
+    .card-light p { font-size: 14.5px; color: var(--text-muted); }
+
+    /* ===== INTERACTIVE CV DEMO ===== */
+    .demo-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    .demo-tab, .overlay-pill {
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-light-muted);
+      transition: all 0.18s ease;
+    }
+    .demo-tab.active {
+      background: var(--emerald);
+      color: #042114;
+      border-color: var(--emerald);
+    }
+    .overlay-pill.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: #bae6fd;
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+    .demo-layout {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 22px;
+      align-items: stretch;
+    }
+    .cv-frame {
+      position: relative;
+      background: #06130e;
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      box-shadow: var(--shadow-glow);
+    }
+    .cv-frame svg { width: 100%; height: 100%; display: block; }
+    .cv-badge {
+      position: absolute;
+      top: 14px; left: 14px;
+      background: rgba(7, 21, 16, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      padding: 5px 11px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-light);
+      backdrop-filter: blur(8px);
+    }
+    .cv-telemetry {
+      background: var(--bg-card-dark);
+      border: 1px solid var(--border-dark);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .tel-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      font-size: 13.5px;
+    }
+    .tel-val { font-weight: 700; color: var(--lime); font-family: ui-monospace, Menlo, monospace; }
+    .tg-preview {
+      background: #0f2530;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 13px;
+      color: #e0f2fe;
+    }
+    .tg-preview-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #38bdf8;
+      margin-bottom: 6px;
+    }
+    .workflow-note {
+      font-size: 12.5px;
+      color: var(--text-light-muted);
+      border-left: 3px solid var(--emerald);
+      padding-left: 10px;
+    }
+
+    /* ===== PIPELINE ===== */
+    .step-num {
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--emerald-deep);
+      margin-bottom: 10px;
+    }
+    .flow-strip {
+      margin-top: 32px;
+      background: var(--bg-dark);
+      color: var(--text-light);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .flow-node {
+      padding: 8px 14px;
+      border-radius: 10px;
+      background: rgba(24, 201, 126, 0.14);
+      border: 1px solid rgba(24, 201, 126, 0.35);
+      color: var(--lime);
+    }
+    .flow-arrow { color: var(--text-light-muted); }
+
+    /* ===== HARDWARE BLUEPRINT ===== */
+    .blueprint-box {
+      background: #081812;
+      border: 1px solid rgba(24, 201, 126, 0.25);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      color: var(--text-light);
+    }
+    .mount-switch {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.08);
+      padding: 4px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+    .mount-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-light-muted);
+      font-size: 12.5px;
+      font-weight: 600;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .mount-btn.active { background: var(--emerald); color: #042114; }
+    .spec-item {
+      border-bottom: 1px solid var(--border-light);
+      padding: 16px 0;
+    }
+    .spec-item:first-child { padding-top: 0; }
+    .spec-item h4 { font-size: 15.5px; margin-bottom: 4px; color: var(--text-dark); }
+    .spec-item p { font-size: 14px; color: var(--text-muted); }
+
+    /* ===== CALCULATOR ===== */
+    .calc-card {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      box-shadow: var(--shadow-card);
+    }
+    .slider-group { margin-bottom: 24px; }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 14.5px;
+      font-weight: 600;
+      margin-bottom: 10px;
+    }
+    .slider-head span:last-child { color: var(--emerald-deep); font-family: ui-monospace, Menlo, monospace; }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--emerald-deep);
+      cursor: pointer;
+      height: 6px;
+    }
+    .calc-result {
+      background: var(--bg-dark);
+      color: var(--text-light);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 20px;
+    }
+    .saved-big {
+      font-family: var(--font-display);
+      font-size: clamp(32px, 4vw, 44px);
+      font-weight: 800;
+      color: var(--lime);
+    }
+    .bar-wrap { margin-top: 6px; }
+    .bar-label { display: flex; justify-content: space-between; font-size: 13px; color: var(--text-light-muted); margin-bottom: 6px; }
+    .bar-track { height: 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    /* ===== TIMELINE ===== */
+    .timeline-card {
+      background: var(--bg-light);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      padding: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .date-tag {
+      display: inline-block;
+      align-self: flex-start;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: #071510;
+      color: var(--lime);
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* ===== ROADMAP & TURNKEY ===== */
+    .road-item {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 14px;
+    }
+    .status-tag {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .tag-done { background: rgba(24, 201, 126, 0.18); color: var(--emerald); }
+    .tag-next { background: rgba(245, 158, 11, 0.2); color: #fcd34d; }
+    .tag-plan { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; }
+
+    .turnkey-card {
+      background: linear-gradient(160deg, rgba(24, 201, 126, 0.16), rgba(10, 26, 20, 0.92));
+      border: 1px solid rgba(24, 201, 126, 0.38);
+      border-radius: var(--radius-lg);
+      padding: 34px;
+      height: 100%;
+    }
+    .turnkey-list { list-style: none; padding: 0; margin: 20px 0 0; display: grid; gap: 12px; }
+    .turnkey-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 15px;
+      color: var(--text-light);
+    }
+
+    /* ===== FAQ ===== */
+    .faq-list { max-width: 820px; margin: 0 auto; display: grid; gap: 12px; }
+    .faq-item {
+      background: var(--bg-white);
+      border: 1px solid var(--border-light);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+    }
+    .faq-q {
+      width: 100%;
+      padding: 20px 24px;
+      background: none;
+      border: none;
+      text-align: left;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-dark);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      cursor: pointer;
+      gap: 12px;
+    }
+    .faq-a {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.28s ease;
+      padding: 0 24px;
+      font-size: 14.5px;
+      color: var(--text-muted);
+    }
+    .faq-item.open .faq-a { max-height: 220px; padding-bottom: 20px; }
+    .faq-icon { font-size: 20px; color: var(--emerald-deep); transition: transform 0.2s ease; }
+    .faq-item.open .faq-icon { transform: rotate(45deg); }
+
+    /* ===== CONTACT & CTA ===== */
+    .cta-banner {
+      background: linear-gradient(135deg, #071510 0%, #0d2b1f 100%);
+      border: 1px solid rgba(24, 201, 126, 0.28);
+      border-radius: var(--radius-lg);
+      padding: 44px;
+      color: var(--text-light);
+      display: grid;
+      grid-template-columns: 1fr 1.1fr;
+      gap: 36px;
+      align-items: start;
+    }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    .form-group label { font-size: 12.5px; font-weight: 600; color: var(--text-light-muted); }
+    .form-control {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 10px;
+      padding: 11px 13px;
+      color: var(--text-light);
+      font-size: 14px;
+      outline: none;
+    }
+    .form-control option { color: #0b1c15; }
+    .form-control:focus { border-color: var(--emerald); }
+
+    .result-box {
+      display: none;
+      margin-top: 16px;
+      background: rgba(24, 201, 126, 0.12);
+      border: 1px solid rgba(24, 201, 126, 0.4);
+      border-radius: 12px;
+      padding: 16px;
+      font-size: 13.5px;
+    }
+    .result-box.show { display: block; }
+    .result-pre {
+      white-space: pre-wrap;
+      font-family: ui-monospace, Menlo, monospace;
+      font-size: 12.5px;
+      background: rgba(0, 0, 0, 0.28);
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin: 10px 0;
+    }
+
+    /* ===== FOOTER ===== */
+    footer {
+      background: #050f0b;
+      color: var(--text-light-muted);
+      padding: 36px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 13.5px;
+    }
+    .footer-inner {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+
+    @media (max-width: 1024px) {
+      .hero-grid, .demo-layout, .grid-2, .cta-banner { grid-template-columns: 1fr; }
+      .grid-4, .hero-stats { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: 1fr; }
+      .nav-links, .nav-cta-desk { display: none; }
+      .hamburger { display: flex; }
+      .tg-toast-hero { left: 12px; bottom: 12px; }
+    }
+    @media (max-width: 640px) {
+      .section { padding: 64px 0; }
+      .grid-4, .hero-stats, .form-grid { grid-template-columns: 1fr; }
+      .cta-banner { padding: 26px; }
+      .calc-card, .calc-result { padding: 22px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== STICKY NAVBAR ===== -->
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="#" class="logo" aria-label="Plant Monitor">
+        <svg width="32" height="32" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect width="32" height="32" rx="9" fill="#18c97e" fill-opacity="0.16" stroke="#18c97e" stroke-width="1.5"/>
+          <path d="M9 21C9 14.5 14 10 23 10C23 19 18.5 23 12 23H9V21Z" stroke="#18c97e" stroke-width="2" stroke-linejoin="round"/>
+          <circle cx="15.5" cy="16.5" r="2.2" fill="#a3e635"/>
+        </svg>
+        <span>Plant Monitor</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Головна навігація">
+        <a href="#problem" data-i18n="nav_problem">Проблема</a>
+        <a href="#demo" data-i18n="nav_demo">Демо ШІ</a>
+        <a href="#how" data-i18n="nav_how">Рішення</a>
+        <a href="#hardware" data-i18n="nav_arch">Архітектура</a>
+        <a href="#validation" data-i18n="nav_field">Польові тести</a>
+        <a href="#roadmap" data-i18n="nav_roadmap">План розвитку</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+
+      <div class="nav-actions">
+        <div class="lang-toggle" role="group" aria-label="Мова сайту">
+          <button class="lang-btn active" data-lang="ua">UA</button>
+          <button class="lang-btn" data-lang="en">EN</button>
+        </div>
+        <a href="#contact" class="btn btn-primary btn-sm nav-cta-desk" data-i18n="nav_cta">Замовити пілот</a>
+        <button class="hamburger" id="hamburgerBtn" aria-label="Меню">☰</button>
+      </div>
+    </div>
+    <div class="mobile-menu" id="mobileMenu">
+      <a href="#problem" data-i18n="nav_problem">Проблема</a>
+      <a href="#demo" data-i18n="nav_demo">Демо ШІ</a>
+      <a href="#how" data-i18n="nav_how">Рішення</a>
+      <a href="#hardware" data-i18n="nav_arch">Архітектура</a>
+      <a href="#validation" data-i18n="nav_field">Польові тести</a>
+      <a href="#roadmap" data-i18n="nav_roadmap">План розвитку</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact" class="btn btn-primary btn-sm" style="margin-top:6px;" data-i18n="nav_cta">Замовити пілот</a>
+    </div>
+  </header>
+
+  <!-- ===== HERO ===== -->
+  <section class="hero">
+    <div class="container">
+      <div class="hero-grid">
+        <div>
+          <div class="eyebrow">
+            <span class="eyebrow-dot"></span>
+            <span data-i18n="hero_eyebrow">AgTech • Комп’ютерний зір для теплиць і розсадників</span>
+          </div>
+          <h1 data-i18n="hero_title">Помічайте хвороби рослин <span class="accent">раніше</span>, ніж втратите врожай</h1>
+          <p class="hero-lead" data-i18n="hero_lead">
+            Plant Monitor автоматизує цілодобовий моніторинг насаджень за допомогою компактних камер (ESP32-CAM + OV2640), датчика мікроклімату SHT31, резервної черги microSD та сповіщень ШІ просто в Telegram.
+          </p>
+          <div class="hero-ctas">
+            <a href="#demo" class="btn btn-primary" data-i18n="hero_btn1">Спробувати демо ШІ</a>
+            <a href="#contact" class="btn btn-ghost-dark" data-i18n="hero_btn2">Запросити пілотний тест</a>
+          </div>
+        </div>
+
+        <div class="hero-card reveal visible">
+          <div class="hero-card-top">
+            <span class="live-pill"><span class="eyebrow-dot"></span> <span data-i18n="hero_card_live">ІЛЮСТРАТИВНИЙ CV-ПОТІК</span></span>
+            <span>SHT31: 21.4°C • 68% RH</span>
+          </div>
+          <svg viewBox="0 0 560 320" width="100%" role="img" aria-label="Схема арочної теплиці з камерою Plant Monitor">
+            <defs>
+              <linearGradient id="hSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#0d2a20"/>
+                <stop offset="100%" stop-color="#06140f"/>
+              </linearGradient>
+              <linearGradient id="hBeam" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.45"/>
+                <stop offset="100%" stop-color="#18c97e" stop-opacity="0.04"/>
+              </linearGradient>
+            </defs>
+            <rect width="560" height="320" rx="14" fill="url(#hSky)"/>
+            <!-- Greenhouse arches -->
+            <path d="M20 265 Q280 -40 540 265" stroke="#2c5947" stroke-width="2.5" fill="none"/>
+            <path d="M85 255 Q280 28 475 255" stroke="#24493b" stroke-width="2" fill="none"/>
+            <path d="M145 246 Q280 86 415 246" stroke="#1e3c30" stroke-width="1.5" fill="none"/>
+            <!-- Black mulch rows -->
+            <polygon points="35,310 175,310 235,230 165,230" fill="#0b1712" stroke="#1e392d"/>
+            <polygon points="200,310 360,310 330,230 230,230" fill="#0b1712" stroke="#1e392d"/>
+            <polygon points="385,310 525,310 400,230 330,230" fill="#0b1712" stroke="#1e392d"/>
+            <!-- Lettuce clusters -->
+            <g fill="#18c97e" opacity="0.85">
+              <circle cx="110" cy="285" r="14"/><circle cx="145" cy="260" r="11"/><circle cx="280" cy="286" r="16"/>
+              <circle cx="255" cy="258" r="11"/><circle cx="305" cy="258" r="11"/><circle cx="448" cy="285" r="14"/>
+            </g>
+            <!-- White agrofibre strips -->
+            <polygon points="178,310 198,310 232,230 222,230" fill="#dce7e1" opacity="0.55"/>
+            <polygon points="362,310 382,310 338,230 328,230" fill="#dce7e1" opacity="0.55"/>
+            <!-- Suspended rail & moving Plant Monitor pod -->
+            <line x1="90" y1="88" x2="470" y2="88" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/>
+            <line x1="170" y1="62" x2="170" y2="88" stroke="#64748b" stroke-width="2"/>
+            <line x1="390" y1="62" x2="390" y2="88" stroke="#64748b" stroke-width="2"/>
+            <g class="rail-mover">
+              <rect x="242" y="90" width="44" height="58" rx="6" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.5"/>
+              <circle cx="248" cy="96" r="1.8" fill="#64748b"/><circle cx="280" cy="96" r="1.8" fill="#64748b"/>
+              <circle cx="248" cy="142" r="1.8" fill="#64748b"/><circle cx="280" cy="142" r="1.8" fill="#64748b"/>
+              <rect x="256" y="148" width="16" height="8" rx="2" fill="#0f172a"/>
+              <polygon points="264,156 196,292 332,292" fill="url(#hBeam)"/>
+              <ellipse cx="264" cy="290" rx="66" ry="12" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="5 4"/>
+            </g>
+            <!-- Scanning line -->
+            <line x1="30" y1="50" x2="530" y2="50" stroke="#18c97e" stroke-width="1.5" opacity="0.5" class="scan-bar"/>
+          </svg>
+          <div class="tg-toast-hero">
+            <div style="width:34px;height:34px;border-radius:10px;background:rgba(245,158,11,0.18);display:flex;align-items:center;justify-content:center;color:#f59e0b;font-weight:800;">!</div>
+            <div>
+              <div style="font-size:12px;font-weight:700;color:#fcd34d;" data-i18n="hero_tg_title">Telegram-бот • Сигнал</div>
+              <div style="font-size:11.5px;color:#cbd5e1;" data-i18n="hero_tg_body">Підозра на ураження • Рівень: ілюстрація</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-stats">
+        <div class="stat-tile">
+          <div class="stat-val">7–10 %</div>
+          <div class="stat-lbl" data-i18n="stat_1">Типова частка уражених рослин при пізньому ручному виявленні</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" data-i18n="stat_2_val">2–3 тижні</div>
+          <div class="stat-lbl" data-i18n="stat_2">Критичне вікно найвищої вразливості рослини</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val" data-i18n="stat_3_val">15–30 см</div>
+          <div class="stat-lbl" data-i18n="stat_3">Робоча дистанція зйомки камери OV2640</div>
+        </div>
+        <div class="stat-tile">
+          <div class="stat-val">24/7</div>
+          <div class="stat-lbl" data-i18n="stat_4">Безперервний контроль без втоми персоналу</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== PROBLEM ===== -->
+  <section id="problem" class="section section-light">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="prob_eyebrow">Контекст ринку</span></div>
+        <h2 data-i18n="prob_title">Чому ручний огляд не встигає за хворобою</h2>
+        <p data-i18n="prob_sub">Виявлені болі під час 5 глибинних інтерв’ю та польових виїздів у теплиці та розсадники.</p>
+      </div>
+      <div class="grid-4 reveal">
+        <div class="card-light">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+          </div>
+          <h3 data-i18n="p1_t">7–10 % втрат на старті реакції</h3>
+          <p data-i18n="p1_d">Непостійна присутність людини в теплицях призводить до того, що затримка виявлення щоразу різна, а ураження встигає охопити частину грядок.</p>
+        </div>
+        <div class="card-light">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22V12M12 12C12 7 7 5 3 5c0 5 3 9 9 7Zm0 0c0-5 5-7 9-7 0 5-3 9-9 7Z"/></svg>
+          </div>
+          <h3 data-i18n="p2_t">Критичні 2–3 тижні росту</h3>
+          <p data-i18n="p2_d">Найвища вразливість рослин припадає на вік 2–3 тижнів, але ризик захворювань зберігається впродовж усього циклу вирощування.</p>
+        </div>
+        <div class="card-light">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/></svg>
+          </div>
+          <h3 data-i18n="p3_t">Високі теплиці та брак рук</h3>
+          <p data-i18n="p3_d">Регулярний огляд високих культур (до 4 м, наприклад огірків) є трудомістким і часто страждає через дефіцит працівників.</p>
+        </div>
+        <div class="card-light">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v6M8 11h6"/></svg>
+          </div>
+          <h3 data-i18n="p4_t">Прихований павутинний кліщ</h3>
+          <p data-i18n="p4_d">Шкідника важко помітити людським оком на ранньому етапі; ознаки ураження часто ховаються на нижньому боці листка.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== INTERACTIVE CV DEMO ===== -->
+  <section id="demo" class="section section-dark-2">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="demo_eyebrow">Ілюстративна демонстрація інтерфейсу</span></div>
+        <h2 data-i18n="demo_title">Інтерактивна демонстрація моніторингу</h2>
+        <p data-i18n="demo_sub">Оберіть культуру та перемкніть шари аналізу, щоб побачити, як система візуалізує стан рослин і передає дані в Telegram.</p>
+      </div>
+
+      <div class="demo-controls">
+        <div class="pill-group" role="tablist" aria-label="Вибір культури">
+          <button class="demo-tab active" data-crop="conifer" data-i18n="tab_conifer">Хвойні (ялина)</button>
+          <button class="demo-tab" data-crop="cucumber" data-i18n="tab_cucumber">Огірки (4 м теплиця)</button>
+          <button class="demo-tab" data-crop="lettuce" data-i18n="tab_lettuce">Салат (підвісна рейка)</button>
+        </div>
+        <div class="pill-group" aria-label="Шари інтерфейсу">
+          <button class="overlay-pill active" data-layer="bbox" data-i18n="ov_bbox">Стан ШІ (Bounding Box)</button>
+          <button class="overlay-pill active" data-layer="sht" data-i18n="ov_sht">Сенсор SHT31</button>
+          <button class="overlay-pill" data-layer="sd" data-i18n="ov_sd">Офлайн-черга microSD</button>
+          <button class="overlay-pill active" data-layer="tg" data-i18n="ov_tg">Telegram-сповіщення</button>
+        </div>
+      </div>
+
+      <div class="demo-layout">
+        <div class="cv-frame">
+          <div class="cv-badge" data-i18n="demo_badge">Ілюстративна демонстрація інтерфейсу</div>
+          <svg id="cvSvg" viewBox="0 0 800 450" role="img" aria-label="Інтерактивна демонстрація комп'ютерного зору"></svg>
+        </div>
+
+        <aside class="cv-telemetry">
+          <div>
+            <h3 style="font-size:17px;margin-bottom:14px;" data-i18n="tel_title">Телеметрія кадру (демо)</h3>
+            <div class="tel-row"><span data-i18n="tel_cam">Режим камери</span><span class="tel-val" id="telCam">OV2640 • 15–30 см</span></div>
+            <div class="tel-row" style="margin-top:8px;"><span data-i18n="tel_sht">SHT31 (T / RH)</span><span class="tel-val" id="telSht">11.2 °C / 74 %</span></div>
+            <div class="tel-row" style="margin-top:8px;"><span data-i18n="tel_conf">Оцінка ШІ (демо)</span><span class="tel-val" id="telConf">89 % / 94 %</span></div>
+            <div class="tel-row" style="margin-top:8px;"><span data-i18n="tel_sd">Буфер microSD</span><span class="tel-val" id="telSd">Wi-Fi OK • 0 у черзі</span></div>
+          </div>
+
+          <div class="tg-preview" id="tgBox">
+            <div class="tg-preview-head">
+              <span>Telegram Bot • Plant Monitor</span>
+              <span>DEMO</span>
+            </div>
+            <div id="tgMsg"></div>
+          </div>
+
+          <div class="workflow-note" id="workflowNote"></div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HOW IT WORKS ===== -->
+  <section id="how" class="section section-light">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="how_eyebrow">Процес роботи</span></div>
+        <h2 data-i18n="how_title">Як працює Plant Monitor у теплиці</h2>
+      </div>
+      <div class="grid-4 reveal">
+        <div class="card-light">
+          <div class="step-num">STEP 01</div>
+          <h3 data-i18n="s1_t">Монтаж «під ключ»</h3>
+          <p data-i18n="s1_d">Наша команда встановлює пристрій, налаштовує робочу відстань 15–30 см і потрібний ракурс огляду.</p>
+        </div>
+        <div class="card-light">
+          <div class="step-num">STEP 02</div>
+          <h3 data-i18n="s2_t">Автоматична зйомка + SHT31</h3>
+          <p data-i18n="s2_d">Фіксація фото рослин разом із температурою та вологістю; за відсутності Wi-Fi знімки зберігаються на microSD.</p>
+        </div>
+        <div class="card-light">
+          <div class="step-num">STEP 03</div>
+          <h3 data-i18n="s3_t">ШІ-аналіз на сервері</h3>
+          <p data-i18n="s3_d">Класифікація стану «здорова / хвора» з відсотком впевненості для кожного знімка; у планах — назва хвороби.</p>
+        </div>
+        <div class="card-light">
+          <div class="step-num">STEP 04</div>
+          <h3 data-i18n="s4_t">Сповіщення в Telegram</h3>
+          <p data-i18n="s4_d">Оперативний сигнал команді господарства для швидкої перевірки ділянки та вчасної обробки.</p>
+        </div>
+      </div>
+
+      <div class="flow-strip reveal">
+        <span class="flow-node">OV2640 + SHT31</span><span class="flow-arrow">→</span>
+        <span class="flow-node">ESP32-CAM (+ microSD)</span><span class="flow-arrow">→</span>
+        <span class="flow-node">Wi-Fi</span><span class="flow-arrow">→</span>
+        <span class="flow-node" data-i18n="flow_ai">Сервер / ШІ</span><span class="flow-arrow">→</span>
+        <span class="flow-node" data-i18n="flow_tg">Telegram-бот</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HARDWARE ARCHITECTURE ===== -->
+  <section id="hardware" class="section section-white">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="hw_eyebrow">Апаратна архітектура</span></div>
+        <h2 data-i18n="hw_title">Компактний корпус, продуманий для теплиць</h2>
+      </div>
+
+      <div class="grid-2 reveal" style="align-items:center;">
+        <div class="blueprint-box">
+          <div class="mount-switch" role="group" aria-label="Тип кріплення">
+            <button class="mount-btn active" data-mount="tripod" data-i18n="mount_tripod">Штатив (пілот)</button>
+            <button class="mount-btn" data-mount="rail" data-i18n="mount_rail">Підвісна монорейка</button>
+          </div>
+          <svg id="blueprintSvg" viewBox="0 0 540 360" width="100%" role="img" aria-label="Схема корпусу Plant Monitor"></svg>
+        </div>
+
+        <div>
+          <div class="spec-item">
+            <h4 data-i18n="sp1_t">Мікроконтролер і оптика</h4>
+            <p data-i18n="sp1_d">ESP32-CAM + камера OV2640, робоча дистанція зйомки 15–30 см.</p>
+          </div>
+          <div class="spec-item">
+            <h4 data-i18n="sp2_t">Мікроклімат (SHT31)</h4>
+            <p data-i18n="sp2_d">Одночасний контроль температури й вологості повітря у верхній вентильованій зоні корпусу.</p>
+          </div>
+          <div class="spec-item">
+            <h4 data-i18n="sp3_t">Офлайн-надійність (microSD)</h4>
+            <p data-i18n="sp3_d">Локальна черга фото без Wi-Fi із подальшою синхронізацією після відновлення зв’язку.</p>
+          </div>
+          <div class="spec-item">
+            <h4 data-i18n="sp4_t">Живлення</h4>
+            <p data-i18n="sp4_d">5 V DC (павербанк для мобільного пілоту або постійний кабель живлення).</p>
+          </div>
+          <div class="spec-item">
+            <h4 data-i18n="sp5_t">Варіанти кріплення</h4>
+            <p data-i18n="sp5_d">Вертикальний корпус із 4 гвинтами по кутах — на штативі або на підвісній монорейці над грядками.</p>
+          </div>
+          <div class="spec-item" style="border-bottom:none;">
+            <h4 data-i18n="sp6_t">Інтерфейс</h4>
+            <p data-i18n="sp6_d">Передача на сервер, ШІ-класифікація та миттєві сповіщення у Telegram-боті.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== SCENARIO CALCULATOR ===== -->
+  <section id="calculator" class="section section-sage">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="calc_eyebrow">Орієнтовна оцінка сценарію</span></div>
+        <h2 data-i18n="calc_title">Оцініть потенційну економію від раннього виявлення</h2>
+        <p data-i18n="calc_sub">Орієнтовна оцінка сценарію на основі користувацьких параметрів (не є гарантією врожайності).</p>
+      </div>
+
+      <div class="grid-2 reveal" style="align-items:stretch;">
+        <div class="calc-card">
+          <div class="slider-group">
+            <div class="slider-head">
+              <span data-i18n="c_l1">Орієнтовна вартість урожаю</span>
+              <span id="valCrop">400 000 грн</span>
+            </div>
+            <input type="range" id="rngCrop" min="50000" max="2000000" step="25000" value="400000" />
+          </div>
+          <div class="slider-group">
+            <div class="slider-head">
+              <span data-i18n="c_l2">Частка ураження при пізньому виявленні</span>
+              <span id="valLoss">8.5 %</span>
+            </div>
+            <input type="range" id="rngLoss" min="3" max="20" step="0.5" value="8.5" />
+          </div>
+          <div class="slider-group" style="margin-bottom:0;">
+            <div class="slider-head">
+              <span data-i18n="c_l3">Очікуване зниження втрат завдяки ранній реакції</span>
+              <span id="valSave">45 %</span>
+            </div>
+            <input type="range" id="rngSave" min="20" max="70" step="5" value="45" />
+          </div>
+        </div>
+
+        <div class="calc-result">
+          <div>
+            <div style="font-size:13px;color:var(--text-light-muted);margin-bottom:6px;" data-i18n="c_res_lbl">Потенційно збережена сума (сценарій)</div>
+            <div class="saved-big" id="outSavedMoney">15 300 грн</div>
+            <div style="font-size:14px;color:var(--emerald);font-weight:600;margin-top:4px;" id="outSavedPct">+3.8 % врожаю збережено</div>
+          </div>
+
+          <div style="display:grid;gap:14px;">
+            <div class="bar-wrap">
+              <div class="bar-label"><span data-i18n="c_bar1">Втрати при ручному огляді</span><span id="outManualLoss">34 000 грн</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:100%;background:#f59e0b;"></div></div>
+            </div>
+            <div class="bar-wrap">
+              <div class="bar-label"><span data-i18n="c_bar2">Орієнтовний залишок із раннім сигналом</span><span id="outEarlyLoss">18 700 грн</span></div>
+              <div class="bar-track"><div class="bar-fill" id="barEarly" style="width:55%;background:#18c97e;"></div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FIELD VALIDATION ===== -->
+  <section id="validation" class="section section-white">
+    <div class="container">
+      <div class="section-header reveal">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="val_eyebrow">Польова перевірка</span></div>
+        <h2 data-i18n="val_title">Підтверджено інтерв’ю та реальними виїздами</h2>
+      </div>
+
+      <div class="grid-3 reveal">
+        <article class="timeline-card">
+          <span class="date-tag">30.10.2026 – 08.12.2026</span>
+          <h3 data-i18n="v1_t">5 глибинних інтерв’ю</h3>
+          <p data-i18n="v1_d">Підтверджено критичне вікно 2–3 тижнів, типові втрати 7–10 % при затримці виявлення, складність контролю високих (4 м) огіркових теплиць і нестачу працівників.</p>
+        </article>
+        <article class="timeline-card">
+          <span class="date-tag">08.12.2026</span>
+          <h3 data-i18n="v2_t">Польовий візит 1: розсадник хвойних і квіткових культур</h3>
+          <p data-i18n="v2_d">Тестування на ялинах із синхронізацією в Telegram: ШІ розділив здорові та хворі рослини з % впевненості. 4 учасники (власник, 2 працівники, SMM) підтримали проєкт і готові поділитися базою фото хвороб. Зафіксовано потребу в огляді низу листка, макрооптиці та ранньому виявленні павутинного кліща.</p>
+        </article>
+        <article class="timeline-card">
+          <span class="date-tag">16.12.2026</span>
+          <h3 data-i18n="v3_t">Польовий візит 2: фермерське тепличне господарство</h3>
+          <p data-i18n="v3_d">Тестування на овочевих культурах (органічні добрива). ШІ добре розпізнав стан рослин. Головна порада власника — розширити базу та додати ідентифікацію конкретної хвороби, що економить багато часу.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== ROADMAP & TURNKEY ===== -->
+  <section id="roadmap" class="section section-dark">
+    <div class="container">
+      <div class="grid-2 reveal">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="rm_eyebrow">MVP → Наступні кроки</span></div>
+          <h2 style="font-size:clamp(26px,3.2vw,36px);margin-bottom:24px;" data-i18n="rm_title">План розвитку на основі відгуків практиків</h2>
+
+          <div class="road-item">
+            <div><h4 style="font-size:15.5px;margin-bottom:4px;" data-i18n="r1_t">1. Базова детекція «здорова / хвора»</h4><p style="font-size:13.5px;color:var(--text-light-muted);" data-i18n="r1_d">ESP32-CAM, SHT31, черга microSD і Telegram-бот.</p></div>
+            <span class="status-tag tag-done" data-i18n="st_done">Готово в MVP</span>
+          </div>
+          <div class="road-item">
+            <div><h4 style="font-size:15.5px;margin-bottom:4px;" data-i18n="r2_t">2. Ідентифікація конкретних хвороб</h4><p style="font-size:13.5px;color:var(--text-light-muted);" data-i18n="r2_d">Розширення бази зображень із партнерами для визначення причини ураження.</p></div>
+            <span class="status-tag tag-next" data-i18n="st_next">Наступний крок</span>
+          </div>
+          <div class="road-item">
+            <div><h4 style="font-size:15.5px;margin-bottom:4px;" data-i18n="r3_t">3. Нижній ракурс зйомки</h4><p style="font-size:13.5px;color:var(--text-light-muted);" data-i18n="r3_d">Контроль зворотного боку листка для ранніх ознак уражень.</p></div>
+            <span class="status-tag tag-plan" data-i18n="st_plan">В планах</span>
+          </div>
+          <div class="road-item" style="margin-bottom:0;">
+            <div><h4 style="font-size:15.5px;margin-bottom:4px;" data-i18n="r4_t">4. Макрооптика та підвісна монорейка</h4><p style="font-size:13.5px;color:var(--text-light-muted);" data-i18n="r4_d">Точніше виявлення павутинного кліща й автоматизоване ковзання над рядами.</p></div>
+            <span class="status-tag tag-plan" data-i18n="st_plan">В планах</span>
+          </div>
+        </div>
+
+        <div class="turnkey-card">
+          <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="tk_eyebrow">Сервіс без клопоту</span></div>
+          <h3 style="font-size:28px;margin-bottom:14px;" data-i18n="tk_title">Встановлення й супровід командою «під ключ»</h3>
+          <p style="font-size:15px;color:var(--text-light-muted);" data-i18n="tk_sub">На етапі пілоту команда Plant Monitor бере на себе всі технічні роботи, щоб персонал господарства не витрачав час на налаштування.</p>
+          <ul class="turnkey-list">
+            <li><span style="color:var(--emerald);font-weight:800;">✓</span><span data-i18n="tk_1">Монтаж корпусу та калібрування відстані 15–30 см і ракурсу зйомки</span></li>
+            <li><span style="color:var(--emerald);font-weight:800;">✓</span><span data-i18n="tk_2">Налаштування Wi-Fi, SHT31, резервної карти microSD та Telegram-бота</span></li>
+            <li><span style="color:var(--emerald);font-weight:800;">✓</span><span data-i18n="tk_3">Очищення лінзи в умовах вологості, перевірка кабелів і кріплень</span></li>
+            <li><span style="color:var(--emerald);font-weight:800;">✓</span><span data-i18n="tk_4">Оновлення ПЗ й заміна комплектуючих; базовий догляд клієнту — лише за бажанням</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section id="faq" class="section section-light">
+    <div class="container">
+      <div class="section-header reveal" style="margin-left:auto;margin-right:auto;text-align:center;">
+        <div class="eyebrow"><span class="eyebrow-dot"></span><span>FAQ</span></div>
+        <h2 data-i18n="faq_title">Часті запитання</h2>
+      </div>
+      <div class="faq-list reveal" id="faqList"></div>
+    </div>
+  </section>
+
+  <!-- ===== CTA & FORM ===== -->
+  <section id="contact" class="section section-white">
+    <div class="container">
+      <div class="cta-banner reveal">
+        <div>
+          <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="ct_eyebrow">Пілотне партнерство</span></div>
+          <h2 style="font-size:clamp(26px,3.2vw,36px);margin-bottom:14px;" data-i18n="ct_title">Готові протестувати Plant Monitor або поділитися базою фото хвороб?</h2>
+          <p style="color:var(--text-light-muted);font-size:15.5px;" data-i18n="ct_sub">Заповніть коротку форму — ви отримаєте готовий структурований текст заявки (демо-перегляд на стороні браузера), який можна скопіювати й надіслати команді.</p>
+        </div>
+
+        <form id="pilotForm">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fType" data-i18n="f_type">Тип господарства</label>
+              <select id="fType" class="form-control">
+                <option value="Тепличні овочі" data-i18n="opt_veg">Тепличні овочі</option>
+                <option value="Салат / зелень" data-i18n="opt_let">Салат / зелень</option>
+                <option value="Хвойний розсадник" data-i18n="opt_con">Хвойний розсадник</option>
+                <option value="Інше" data-i18n="opt_oth">Інше</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="fStruct" data-i18n="f_struct">Висота / тип конструкції</label>
+              <input id="fStruct" class="form-control" type="text" placeholder="напр. арка 3.3 м або 4 м" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="fArea" data-i18n="f_area">Площа або к-сть грядок</label>
+              <input id="fArea" class="form-control" type="text" placeholder="напр. 6 грядок / 200 м²" />
+            </div>
+            <div class="form-group">
+              <label for="fContact" data-i18n="f_contact">Контакт (Telegram / телефон)</label>
+              <input id="fContact" class="form-control" type="text" placeholder="@username або контакт" required />
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="fComment" data-i18n="f_comment">Коментар або культури</label>
+            <textarea id="fComment" class="form-control" rows="2" placeholder="Які культури та проблеми хочете контролювати?"></textarea>
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="f_submit">Сформувати заявку (демо)</button>
+
+          <div class="result-box" id="formResult">
+            <strong data-i18n="f_ok">Демо-заявку сформовано! Скопіюйте текст нижче:</strong>
+            <div class="result-pre" id="resultText"></div>
+            <button type="button" class="btn btn-ghost-dark btn-sm" id="copyBtn" data-i18n="f_copy">Скопіювати заявку</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FOOTER ===== -->
+  <footer>
+    <div class="container footer-inner">
+      <div class="logo" style="font-size:16px;">
+        <svg width="24" height="24" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#18c97e" fill-opacity="0.16"/><path d="M9 21C9 14.5 14 10 23 10C23 19 18.5 23 12 23H9V21Z" stroke="#18c97e" stroke-width="2.2"/></svg>
+        <span>Plant Monitor</span>
+      </div>
+      <div data-i18n="footer_copy">© 2026 Plant Monitor • Концепт та прототип системи моніторингу рослин</div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ===== TRANSLATIONS =====
+      const I18N = {
+        ua: {
+          nav_problem: 'Проблема', nav_demo: 'Демо ШІ', nav_how: 'Рішення', nav_arch: 'Архітектура',
+          nav_field: 'Польові тести', nav_roadmap: 'План розвитку', nav_cta: 'Замовити пілот',
+          hero_eyebrow: 'AgTech • Комп’ютерний зір для теплиць і розсадників',
+          hero_title: 'Помічайте хвороби рослин <span class="accent">раніше</span>, ніж втратите врожай',
+          hero_lead: 'Plant Monitor автоматизує цілодобовий моніторинг насаджень за допомогою компактних камер (ESP32-CAM + OV2640), датчика мікроклімату SHT31, резервної черги microSD та сповіщень ШІ просто в Telegram.',
+          hero_btn1: 'Спробувати демо ШІ', hero_btn2: 'Запросити пілотний тест',
+          hero_card_live: 'ІЛЮСТРАТИВНИЙ CV-ПОТІК',
+          hero_tg_title: 'Telegram-бот • Сигнал',
+          hero_tg_body: 'Підозра на ураження • Рівень: ілюстрація',
+          stat_1: 'Типова частка уражених рослин при пізньому ручному виявленні',
+          stat_2_val: '2–3 тижні', stat_2: 'Критичне вікно найвищої вразливості рослини',
+          stat_3_val: '15–30 см', stat_3: 'Робоча дистанція зйомки камери OV2640',
+          stat_4: 'Безперервний контроль без втоми персоналу',
+          prob_eyebrow: 'Контекст ринку', prob_title: 'Чому ручний огляд не встигає за хворобою',
+          prob_sub: 'Виявлені болі під час 5 глибинних інтерв’ю та польових виїздів у теплиці та розсадники.',
+          p1_t: '7–10 % втрат на старті реакції', p1_d: 'Непостійна присутність людини в теплицях призводить до того, що затримка виявлення щоразу різна, а ураження встигає охопити частину грядок.',
+          p2_t: 'Критичні 2–3 тижні росту', p2_d: 'Найвища вразливість рослин припадає на вік 2–3 тижнів, але ризик захворювань зберігається впродовж усього циклу вирощування.',
+          p3_t: 'Високі теплиці та брак рук', p3_d: 'Регулярний огляд високих культур (до 4 м, наприклад огірків) є трудомістким і часто страждає через дефіцит працівників.',
+          p4_t: 'Прихований павутинний кліщ', p4_d: 'Шкідника важко помітити людським оком на ранньому етапі; ознаки ураження часто ховаються на нижньому боці листка.',
+          demo_eyebrow: 'Ілюстративна демонстрація інтерфейсу', demo_title: 'Інтерактивна демонстрація моніторингу',
+          demo_sub: 'Оберіть культуру та перемкніть шари аналізу, щоб побачити, як система візуалізує стан рослин і передає дані в Telegram.',
+          demo_badge: 'Ілюстративна демонстрація інтерфейсу',
+          tab_conifer: 'Хвойні (ялина)', tab_cucumber: 'Огірки (4 м теплиця)', tab_lettuce: 'Салат (підвісна рейка)',
+          ov_bbox: 'Стан ШІ (Bounding Box)', ov_sht: 'Сенсор SHT31', ov_sd: 'Офлайн-черга microSD', ov_tg: 'Telegram-сповіщення',
+          tel_title: 'Телеметрія кадру (демо)', tel_cam: 'Режим камери', tel_sht: 'SHT31 (T / RH)', tel_conf: 'Оцінка ШІ (демо)', tel_sd: 'Буфер microSD',
+          how_eyebrow: 'Процес роботи', how_title: 'Як працює Plant Monitor у теплиці',
+          s1_t: 'Монтаж «під ключ»', s1_d: 'Наша команда встановлює пристрій, налаштовує робочу відстань 15–30 см і потрібний ракурс огляду.',
+          s2_t: 'Автоматична зйомка + SHT31', s2_d: 'Фіксація фото рослин разом із температурою та вологістю; за відсутності Wi-Fi знімки зберігаються на microSD.',
+          s3_t: 'ШІ-аналіз на сервері', s3_d: 'Класифікація стану «здорова / хвора» з відсотком впевненості для кожного знімка; у планах — назва хвороби.',
+          s4_t: 'Сповіщення в Telegram', s4_d: 'Оперативний сигнал команді господарства для швидкої перевірки ділянки та вчасної обробки.',
+          flow_ai: 'Сервер / ШІ', flow_tg: 'Telegram-бот',
+          hw_eyebrow: 'Апаратна архітектура', hw_title: 'Компактний корпус, продуманий для теплиць',
+          mount_tripod: 'Штатив (пілот)', mount_rail: 'Підвісна монорейка',
+          sp1_t: 'Мікроконтролер і оптика', sp1_d: 'ESP32-CAM + камера OV2640, робоча дистанція зйомки 15–30 см.',
+          sp2_t: 'Мікроклімат (SHT31)', sp2_d: 'Одночасний контроль температури й вологості повітря у верхній вентильованій зоні корпусу.',
+          sp3_t: 'Офлайн-надійність (microSD)', sp3_d: 'Локальна черга фото без Wi-Fi із подальшою синхронізацією після відновлення зв’язку.',
+          sp4_t: 'Живлення', sp4_d: '5 V DC (павербанк для мобільного пілоту або постійний кабель живлення).',
+          sp5_t: 'Варіанти кріплення', sp5_d: 'Вертикальний корпус із 4 гвинтами по кутах — на штативі або на підвісній монорейці над грядками.',
+          sp6_t: 'Інтерфейс', sp6_d: 'Передача на сервер, ШІ-класифікація та миттєві сповіщення у Telegram-боті.',
+          calc_eyebrow: 'Орієнтовна оцінка сценарію', calc_title: 'Оцініть потенційну економію від раннього виявлення',
+          calc_sub: 'Орієнтовна оцінка сценарію на основі користувацьких параметрів (не є гарантією врожайності).',
+          c_l1: 'Орієнтовна вартість урожаю', c_l2: 'Частка ураження при пізньому виявленні', c_l3: 'Очікуване зниження втрат завдяки ранній реакції',
+          c_res_lbl: 'Потенційно збережена сума (сценарій)', c_bar1: 'Втрати при ручному огляді', c_bar2: 'Орієнтовний залишок із раннім сигналом',
+          val_eyebrow: 'Польова перевірка', val_title: 'Підтверджено інтерв’ю та реальними виїздами',
+          v1_t: '5 глибинних інтерв’ю', v1_d: 'Підтверджено критичне вікно 2–3 тижнів, типові втрати 7–10 % при затримці виявлення, складність контролю високих (4 м) огіркових теплиць і нестачу працівників.',
+          v2_t: 'Польовий візит 1: розсадник хвойних і квіткових культур', v2_d: 'Тестування на ялинах із синхронізацією в Telegram: ШІ розділив здорові та хворі рослини з % впевненості. 4 учасники (власник, 2 працівники, SMM) підтримали проєкт і готові поділитися базою фото хвороб. Зафіксовано потребу в огляді низу листка, макрооптиці та ранньому виявленні павутинного кліща.',
+          v3_t: 'Польовий візит 2: фермерське тепличне господарство', v3_d: 'Тестування на овочевих культурах (органічні добрива). ШІ добре розпізнав стан рослин. Головна порада власника — розширити базу та додати ідентифікацію конкретної хвороби, що економить багато часу.',
+          rm_eyebrow: 'MVP → Наступні кроки', rm_title: 'План розвитку на основі відгуків практиків',
+          r1_t: '1. Базова детекція «здорова / хвора»', r1_d: 'ESP32-CAM, SHT31, черга microSD і Telegram-бот.',
+          r2_t: '2. Ідентифікація конкретних хвороб', r2_d: 'Розширення бази зображень із партнерами для визначення причини ураження.',
+          r3_t: '3. Нижній ракурс зйомки', r3_d: 'Контроль зворотного боку листка для ранніх ознак уражень.',
+          r4_t: '4. Макрооптика та підвісна монорейка', r4_d: 'Точніше виявлення павутинного кліща й автоматизоване ковзання над рядами.',
+          st_done: 'Готово в MVP', st_next: 'Наступний крок', st_plan: 'В планах',
+          tk_eyebrow: 'Сервіс без клопоту', tk_title: 'Встановлення й супровід командою «під ключ»',
+          tk_sub: 'На етапі пілоту команда Plant Monitor бере на себе всі технічні роботи, щоб персонал господарства не витрачав час на налаштування.',
+          tk_1: 'Монтаж корпусу та калібрування відстані 15–30 см і ракурсу зйомки',
+          tk_2: 'Налаштування Wi-Fi, SHT31, резервної карти microSD та Telegram-бота',
+          tk_3: 'Очищення лінзи в умовах вологості, перевірка кабелів і кріплень',
+          tk_4: 'Оновлення ПЗ й заміна комплектуючих; базовий догляд клієнту — лише за бажанням',
+          faq_title: 'Часті запитання',
+          ct_eyebrow: 'Пілотне партнерство', ct_title: 'Готові протестувати Plant Monitor або поділитися базою фото хвороб?',
+          ct_sub: 'Заповніть коротку форму — ви отримаєте готовий структурований текст заявки (демо-перегляд на стороні браузера), який можна скопіювати й надіслати команді.',
+          f_type: 'Тип господарства', opt_veg: 'Тепличні овочі', opt_let: 'Салат / зелень', opt_con: 'Хвойний розсадник', opt_oth: 'Інше',
+          f_struct: 'Висота / тип конструкції', f_area: 'Площа або к-сть грядок', f_contact: 'Контакт (Telegram / телефон)',
+          f_comment: 'Коментар або культури', f_submit: 'Сформувати заявку (демо)',
+          f_ok: 'Демо-заявку сформовано! Скопіюйте текст нижче:', f_copy: 'Скопіювати заявку',
+          footer_copy: '© 2026 Plant Monitor • Концепт та прототип системи моніторингу рослин'
+        },
+        en: {
+          nav_problem: 'Problem', nav_demo: 'AI Demo', nav_how: 'Solution', nav_arch: 'Architecture',
+          nav_field: 'Field Tests', nav_roadmap: 'Roadmap', nav_cta: 'Request Pilot',
+          hero_eyebrow: 'AgTech • Computer Vision for Greenhouses & Nurseries',
+          hero_title: 'Spot plant diseases <span class="accent">before</span> they cost you the harvest',
+          hero_lead: 'Plant Monitor automates 24/7 crop monitoring with compact cameras (ESP32-CAM + OV2640), SHT31 microclimate sensing, offline microSD buffering, and AI alerts directly in Telegram.',
+          hero_btn1: 'Try AI Demo', hero_btn2: 'Request Pilot Test',
+          hero_card_live: 'ILLUSTRATIVE CV FEED',
+          hero_tg_title: 'Telegram Bot • Alert',
+          hero_tg_body: 'Possible stress detected • Illustrative UI',
+          stat_1: 'Typical share of affected plants at late manual detection',
+          stat_2_val: '2–3 weeks', stat_2: 'Critical window of highest plant vulnerability',
+          stat_3_val: '15–30 cm', stat_3: 'Working capture distance of OV2640 camera',
+          stat_4: 'Continuous monitoring without staff fatigue',
+          prob_eyebrow: 'Market Context', prob_title: 'Why manual scouting falls behind disease',
+          prob_sub: 'Key pain points validated through 5 in-depth interviews and field visits.',
+          p1_t: '7–10 % loss at detection start', p1_d: 'Because staff cannot be inside greenhouses constantly, detection delays vary and damage spreads before action begins.',
+          p2_t: 'Critical 2–3 week window', p2_d: 'Plants are most vulnerable at 2–3 weeks old, while disease risks persist across the entire growing cycle.',
+          p3_t: 'Tall greenhouses & labor limits', p3_d: 'Inspecting tall crops (up to 4 m, such as cucumbers) is time-consuming and strained by workforce shortages.',
+          p4_t: 'Hidden spider mite', p4_d: 'Almost invisible to the human eye early on, with symptoms often hidden on the underside of leaves.',
+          demo_eyebrow: 'Illustrative Interface Demo', demo_title: 'Interactive Monitoring Showcase',
+          demo_sub: 'Switch crops and overlay pills to explore how the system visualizes plant status and delivers Telegram alerts.',
+          demo_badge: 'Illustrative interface demonstration',
+          tab_conifer: 'Conifers (spruce)', tab_cucumber: 'Cucumbers (4 m greenhouse)', tab_lettuce: 'Lettuce (monorail)',
+          ov_bbox: 'AI Bounding Boxes', ov_sht: 'SHT31 Sensor', ov_sd: 'Offline microSD Queue', ov_tg: 'Telegram Alert',
+          tel_title: 'Frame Telemetry (demo)', tel_cam: 'Camera Mode', tel_sht: 'SHT31 (T / RH)', tel_conf: 'AI Confidence (demo)', tel_sd: 'microSD Buffer',
+          how_eyebrow: 'Workflow', how_title: 'How Plant Monitor works in the greenhouse',
+          s1_t: 'Turnkey installation', s1_d: 'Our team mounts the enclosure and calibrates the 15–30 cm distance and viewing angle.',
+          s2_t: 'Auto-capture + SHT31', s2_d: 'Captures plant imagery alongside temperature and humidity; buffers offline on microSD without Wi-Fi.',
+          s3_t: 'Server-side AI analysis', s3_d: 'Classifies healthy vs diseased with confidence %; specific disease identification is next on the roadmap.',
+          s4_t: 'Telegram alerts', s4_d: 'Instant notification to farm staff for fast field verification and timely treatment.',
+          flow_ai: 'Server / AI', flow_tg: 'Telegram Bot',
+          hw_eyebrow: 'Hardware Architecture', hw_title: 'Compact enclosure engineered for greenhouses',
+          mount_tripod: 'Tripod (pilot)', mount_rail: 'Suspended monorail',
+          sp1_t: 'MCU & Optics', sp1_d: 'ESP32-CAM + OV2640 camera, 15–30 cm working distance.',
+          sp2_t: 'Microclimate (SHT31)', sp2_d: 'Simultaneous air temperature and humidity sensing in the upper vented zone.',
+          sp3_t: 'Offline Reliability (microSD)', sp3_d: 'Local photo queue without Wi-Fi, syncing automatically once connected.',
+          sp4_t: 'Power', sp4_d: '5 V DC (power bank for mobile pilots or wired supply).',
+          sp5_t: 'Mounting Options', sp5_d: 'Vertical 4-screw housing on a tripod or suspended monorail above rows.',
+          sp6_t: 'Interface', sp6_d: 'Server sync, AI classification, and instant Telegram bot notifications.',
+          calc_eyebrow: 'Scenario Estimator', calc_title: 'Estimate potential savings from earlier detection',
+          calc_sub: 'Scenario estimator based on user inputs (not a yield guarantee).',
+          c_l1: 'Estimated crop value', c_l2: 'Affected share at late detection', c_l3: 'Expected loss reduction via early action',
+          c_res_lbl: 'Potentially saved value (scenario)', c_bar1: 'Loss with manual scouting', c_bar2: 'Estimated remaining loss',
+          val_eyebrow: 'Field Validation', val_title: 'Backed by interviews and real field visits',
+          v1_t: '5 in-depth interviews', v1_d: 'Confirmed the critical 2–3 week window, typical 7–10 % loss at detection delay, tall 4 m cucumber scouting challenges, and staff constraints.',
+          v2_t: 'Field Visit 1: conifer & flower nursery', v2_d: 'Tested on spruce trees with Telegram sync: AI separated healthy vs diseased with confidence %. 4 participants (owner, 2 workers, SMM) supported the project and offered their disease dataset. Identified needs: under-leaf angle, macro optics, and early spider mite detection.',
+          v3_t: 'Field Visit 2: greenhouse farm', v3_d: 'Tested on vegetable crops (organic fertilizers). AI performed well on plant status. Owner’s top recommendation: expand the dataset and add specific disease identification to save scouting time.',
+          rm_eyebrow: 'MVP → Next Steps', rm_title: 'Roadmap shaped by grower feedback',
+          r1_t: '1. Healthy / diseased baseline', r1_d: 'ESP32-CAM, SHT31, microSD queue, and Telegram bot.',
+          r2_t: '2. Specific disease identification', r2_d: 'Expanding training datasets with partners to pinpoint exact causes.',
+          r3_t: '3. Under-leaf viewing angle', r3_d: 'Inspecting leaf undersides for early-stage symptoms.',
+          r4_t: '4. Macro optics & monorail', r4_d: 'Early spider mite detection and automated gliding along greenhouse rows.',
+          st_done: 'Ready in MVP', st_next: 'Next up', st_plan: 'Planned',
+          tk_eyebrow: 'Hassle-free service', tk_title: 'Turnkey setup & maintenance by our team',
+          tk_sub: 'During pilot rollout, our team handles all technical operations so farm staff never have to deal with setup.',
+          tk_1: 'Mounting, 15–30 cm distance calibration, and camera angle tuning',
+          tk_2: 'Wi-Fi, SHT31, offline microSD queue, and Telegram bot setup',
+          tk_3: 'Lens cleaning in humid conditions, cable and clamp inspection',
+          tk_4: 'Firmware updates and component replacement; basic care optional for clients',
+          faq_title: 'Frequently Asked Questions',
+          ct_eyebrow: 'Pilot Partnership', ct_title: 'Ready to test Plant Monitor or share a disease image dataset?',
+          ct_sub: 'Fill out the short form to generate a structured request summary (client-side demo preview) you can copy and send to our team.',
+          f_type: 'Farm type', opt_veg: 'Greenhouse vegetables', opt_let: 'Lettuce / greens', opt_con: 'Conifer nursery', opt_oth: 'Other',
+          f_struct: 'Height / structure', f_area: 'Area or number of rows', f_contact: 'Contact (Telegram / phone)',
+          f_comment: 'Notes or crops', f_submit: 'Generate Request (Demo)',
+          f_ok: 'Demo request generated! Copy the summary below:', f_copy: 'Copy request',
+          footer_copy: '© 2026 Plant Monitor • Plant monitoring system concept & prototype'
+        }
+      };
+
+      const FAQ_DATA = {
+        ua: [
+          ['Що станеться, якщо в теплиці зникне Wi-Fi?', 'Камера продовжує зйомки й зберігає фотографії в локальну чергу на карту microSD. Щойно Wi-Fi відновиться, накопичені знімки автоматично синхронізуються із сервером.'],
+          ['Хто встановлює та обслуговує камеру?', 'На початковому етапі та під час пілоту монтаж, калібрування (15–30 см), налаштування Wi-Fi/Telegram і технічний супровід повністю виконує команда Plant Monitor «під ключ».'],
+          ['Чи визначає система конкретну назву хвороби зараз?', 'Поточний MVP розділяє здорові та хворі рослини з показом відсотка впевненості. Ідентифікація конкретної хвороби — пріоритет наступного етапу (зокрема за рахунок розширення бази фото).'],
+          ['Чи можна виявити павутинного кліща на ранній стадії?', 'Це один із ключових викликів із польових візитів. Зараз ми опрацьовуємо нижній ракурс зйомки та модуль макро-/мікрооптики для кращого виявлення дрібних шкідників.'],
+          ['Для яких культур підходить Plant Monitor?', 'Прототип тестувався на хвойних (ялина) та тепличних овочевих культурах (зокрема високі огірки й салат на підвісних рейках).'],
+          ['Як це поєднується з поточними схемами обробок?', 'Система дає ранній сигнал для перевірки ділянки, щоб агроном швидше обрав потрібний підхід: наприклад, мідьвмісні фунгіциди для профілактики, системні для лікування, інсектициди/акарициди від шкідників або органічні підходи.']
+        ],
+        en: [
+          ['What happens if greenhouse Wi-Fi drops?', 'The camera keeps capturing and buffers photos locally on microSD. Once Wi-Fi returns, the queued images sync automatically to the server.'],
+          ['Who installs and maintains the camera?', 'During pilot deployment, our team handles turnkey mounting, 15–30 cm calibration, Wi-Fi/Telegram setup, cleaning, and ongoing maintenance.'],
+          ['Does it identify exact disease names yet?', 'The current MVP classifies healthy vs diseased with confidence %. Specific disease naming is the top next roadmap step using expanded partner datasets.'],
+          ['Can it detect spider mites early?', 'This was flagged during field visits. We are designing an under-leaf camera angle and macro/micro optics module to catch early infestations.'],
+          ['Which crops is Plant Monitor suited for?', 'Tested on conifers (spruce) and greenhouse vegetables, with concepts for tall 4 m cucumbers and monorail lettuce tunnels.'],
+          ['How does it fit existing treatment workflows?', 'Early alerts help growers react faster using their preferred regimen—preventive copper fungicides, systemic fungicides, insecticides/acaricides, or organic inputs.']
+        ]
+      };
+
+      let currentLang = 'ua';
+      let currentCrop = 'conifer';
+      let currentMount = 'tripod';
+      const layers = { bbox: true, sht: true, sd: false, tg: true };
+
+      // ===== APPLY LANGUAGE =====
+      function applyLang(lang) {
+        currentLang = lang;
+        document.documentElement.lang = lang === 'ua' ? 'uk' : 'en';
+        document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
+        document.querySelectorAll('[data-i18n]').forEach(el => {
+          const k = el.dataset.i18n;
+          if (I18N[lang][k]) el.innerHTML = I18N[lang][k];
+        });
+        renderFaq();
+        renderCvDemo();
+        renderBlueprint();
+        updateCalc();
+      }
+
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyLang(btn.dataset.lang));
+      });
+
+      // ===== MOBILE MENU =====
+      const hb = document.getElementById('hamburgerBtn');
+      const mm = document.getElementById('mobileMenu');
+      hb.addEventListener('click', () => mm.classList.toggle('open'));
+      mm.querySelectorAll('a').forEach(a => a.addEventListener('click', () => mm.classList.remove('open')));
+
+      // ===== FAQ =====
+      function renderFaq() {
+        const list = document.getElementById('faqList');
+        list.innerHTML = FAQ_DATA[currentLang].map((pair, idx) => `
+          <div class="faq-item ${idx === 0 ? 'open' : ''}">
+            <button class="faq-q" type="button"><span>${pair[0]}</span><span class="faq-icon">+</span></button>
+            <div class="faq-a">${pair[1]}</div>
+          </div>`).join('');
+        list.querySelectorAll('.faq-q').forEach(btn => {
+          btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
+        });
+      }
+
+      // ===== INTERACTIVE CV DEMO =====
+      function renderCvDemo() {
+        const svg = document.getElementById('cvSvg');
+        const ua = currentLang === 'ua';
+        const data = {
+          conifer: {
+            cam: ua ? 'OV2640 • 15–30 см' : 'OV2640 • 15–30 cm',
+            sht: '11.2 °C / 74 %',
+            conf: ua ? '89 % / 94 % (демо)' : '89 % / 94 % (demo)',
+            tg: ua ? 'Ялина (хвойний розсадник): виявлено жовтіння голок. Рекомендовано перевірити на павутинного кліща або грибкове ураження.' : 'Spruce (nursery): needle yellowing spotted. Inspect for spider mite or fungal signs.',
+            note: ua ? 'Контекст обробок (хвойні): профілактика — мідьвмісні фунгіциди; лікування — системні; від кліщів/комах — акарициди й інсектициди.' : 'Treatment workflow (conifers): preventive copper fungicides, systemic fungicides for treatment, insecticides/acaricides for pests.'
+          },
+          cucumber: {
+            cam: ua ? 'Нижній ракурс • 4 м' : 'Raking under-leaf • 4 m',
+            sht: '23.8 °C / 71 %',
+            conf: ua ? '86 % (демо)' : '86 % (demo)',
+            tg: ua ? 'Огірок (висока теплиця): зйомка знизу вгору під листок. Ілюстративний сигнал для ручної перевірки.' : 'Cucumber (tall greenhouse): bottom-to-top underside capture. Illustrative alert for inspection.',
+            note: ua ? 'Контекст господарства (овочі): застосовуються органічні добрива; ранній сигнал зменшує потребу в пізньому втручанні.' : 'Farm workflow (vegetables): organic fertilizers used; early alerts reduce late intervention risks.'
+          },
+          lettuce: {
+            cam: ua ? 'Підвісна рейка • 24/7' : 'Monorail • 24/7',
+            sht: '19.5 °C / 66 %',
+            conf: ua ? '92 % (демо)' : '92 % (demo)',
+            tg: ua ? 'Салат (тунель): ряд 3–4 — норма, ряд 2 — ілюстративна мітка для швидкого огляду.' : 'Lettuce (tunnel): rows 3–4 healthy, row 2 flagged for illustrative check.',
+            note: ua ? 'Архітектура: 3 підвісні монорейки з камерами Plant Monitor над чорною мульчею та білим агроволокном.' : 'Architecture: 3 suspended monorails carrying Plant Monitor pods over black mulch and white agrofibre.'
+          }
+        }[currentCrop];
+
+        document.getElementById('telCam').textContent = data.cam;
+        document.getElementById('telSht').textContent = data.sht;
+        document.getElementById('telConf').textContent = data.conf;
+        document.getElementById('telSd').textContent = layers.sd
+          ? (ua ? 'ОФЛАЙН • 14 фото в черзі' : 'OFFLINE • 14 queued')
+          : (ua ? 'Wi-Fi OK • 0 у черзі' : 'Wi-Fi OK • 0 queued');
+        document.getElementById('tgMsg').textContent = data.tg;
+        document.getElementById('tgBox').style.opacity = layers.tg ? '1' : '0.35';
+        document.getElementById('workflowNote').textContent = data.note;
+
+        let art = '';
+        if (currentCrop === 'conifer') {
+          art = `
+            <rect width="800" height="450" fill="#071610"/>
+            <path d="M120 380 Q320 260 660 120" stroke="#4a311e" stroke-width="18" stroke-linecap="round" fill="none"/>
+            <g stroke="#18c97e" stroke-width="4" stroke-linecap="round" opacity="0.8">
+              <line x1="210" y1="325" x2="175" y2="275"/><line x1="210" y1="325" x2="245" y2="275"/>
+              <line x1="270" y1="292" x2="235" y2="235"/><line x1="270" y1="292" x2="310" y2="245"/>
+              <line x1="330" y1="260" x2="295" y2="200"/><line x1="330" y1="260" x2="370" y2="212"/>
+              <line x1="410" y1="220" x2="380" y2="160"/><line x1="410" y1="220" x2="450" y2="170"/>
+            </g>
+            <g stroke="#f59e0b" stroke-width="4.5" stroke-linecap="round" opacity="0.9">
+              <line x1="485" y1="190" x2="465" y2="132"/><line x1="510" y1="178" x2="525" y2="120"/>
+              <line x1="535" y1="168" x2="580" y2="130"/><line x1="505" y1="184" x2="545" y2="215"/>
+            </g>`;
+          if (layers.bbox) {
+            art += `
+              <rect x="445" y="108" width="160" height="122" rx="8" fill="rgba(245,158,11,0.08)" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 5"/>
+              <rect x="445" y="84" width="168" height="22" rx="5" fill="#f59e0b"/>
+              <text x="453" y="99" fill="#071510" font-size="11.5" font-weight="700">${ua ? 'Ймовірне ураження: 89%' : 'Possible issue: 89%'}</text>
+              <rect x="165" y="200" width="215" height="145" rx="8" fill="rgba(24,201,126,0.06)" stroke="#18c97e" stroke-width="2.2"/>
+              <rect x="165" y="176" width="142" height="22" rx="5" fill="#18c97e"/>
+              <text x="173" y="191" fill="#042114" font-size="11.5" font-weight="700">${ua ? 'Здорова: 94%' : 'Healthy: 94%'}</text>`;
+          }
+        } else if (currentCrop === 'cucumber') {
+          art = `
+            <rect width="800" height="450" fill="#081a13"/>
+            <line x1="400" y1="0" x2="400" y2="450" stroke="#2c5947" stroke-width="8"/>
+            <path d="M400 180 C290 120, 210 210, 250 280 C310 310, 380 260, 400 180Z" fill="#157a4c" stroke="#18c97e" stroke-width="2"/>
+            <path d="M400 120 C510 80, 585 160, 550 225 C490 250, 420 210, 400 120Z" fill="#198c58" stroke="#18c97e" stroke-width="2"/>
+            <path d="M400 260 C520 245, 595 330, 520 385 C460 390, 420 330, 400 260Z" fill="#146c43" stroke="#18c97e" stroke-width="2"/>
+            <!-- Raking camera icon -->
+            <rect x="150" y="340" width="52" height="68" rx="8" fill="#f1f5f9"/>
+            <polygon points="202,355 290,260 280,220 202,375" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-dasharray="5 4"/>
+            <text x="118" y="428" fill="#7dd3fc" font-size="12" font-weight="600">${ua ? 'Ракурс знизу вгору (під листок)' : 'Bottom-to-top under-leaf angle'}</text>`;
+          if (layers.bbox) {
+            art += `<rect x="235" y="190" width="125" height="95" rx="8" fill="rgba(245,158,11,0.12)" stroke="#f59e0b" stroke-width="2.5"/>
+              <text x="238" y="182" fill="#fcd34d" font-size="12" font-weight="700">${ua ? 'Огляд низу листка: 86%' : 'Underside scan: 86%'}</text>`;
+          }
+        } else {
+          art = `
+            <rect width="800" height="450" fill="#081812"/>
+            <path d="M30 395 Q400 -60 770 395" stroke="#2c5947" stroke-width="3" fill="none"/>
+            <path d="M120 385 Q400 35 680 385" stroke="#224638" stroke-width="2.5" fill="none"/>
+            <polygon points="70,440 245,440 315,280 230,280" fill="#0b1712" stroke="#1e3c30"/>
+            <polygon points="295,440 505,440 465,280 335,280" fill="#0b1712" stroke="#1e3c30"/>
+            <polygon points="555,440 730,440 570,280 485,280" fill="#0b1712" stroke="#1e3c30"/>
+            <polygon points="248,440 292,440 333,280 317,280" fill="#e2ece7" opacity="0.5"/>
+            <polygon points="508,440 552,440 483,280 467,280" fill="#e2ece7" opacity="0.5"/>
+            <g fill="#22c55e"><circle cx="155" cy="405" r="20"/><circle cx="195" cy="365" r="15"/><circle cx="645" cy="405" r="20"/><circle cx="605" cy="365" r="15"/></g>
+            <g fill="#5c1f1a"><circle cx="360" cy="405" r="20"/><circle cx="440" cy="405" r="20"/><circle cx="375" cy="360" r="14"/><circle cx="425" cy="360" r="14"/></g>
+            <line x1="120" y1="115" x2="680" y2="115" stroke="#94a3b8" stroke-width="4.5"/>
+            <g class="rail-mover">
+              <rect x="374" y="118" width="52" height="68" rx="8" fill="#f1f5f9"/>
+              <polygon points="400,186 290,415 510,415" fill="rgba(56,189,248,0.18)"/>
+              <ellipse cx="400" cy="410" rx="108" ry="16" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="6 4"/>
+            </g>`;
+          if (layers.bbox) {
+            art += `<rect x="315" y="340" width="170" height="86" rx="8" fill="none" stroke="#18c97e" stroke-width="2.4"/>
+              <text x="318" y="332" fill="#a3e635" font-size="12" font-weight="700">${ua ? 'Норма: 92% (демо)' : 'Healthy: 92% (demo)'}</text>`;
+          }
+        }
+
+        if (layers.sht) {
+          art += `<rect x="595" y="14" width="190" height="32" rx="8" fill="rgba(7,21,16,0.86)" stroke="#18c97e" stroke-width="1.2"/>
+            <text x="610" y="34" fill="#a3e635" font-size="12" font-weight="700">SHT31: ${data.sht}</text>`;
+        }
+        if (layers.sd) {
+          art += `<rect x="14" y="404" width="215" height="32" rx="8" fill="rgba(245,158,11,0.18)" stroke="#f59e0b" stroke-width="1.4"/>
+            <text x="26" y="424" fill="#fcd34d" font-size="12" font-weight="700">${ua ? 'microSD: 14 фото у черзі' : 'microSD: 14 queued'}</text>`;
+        }
+        art += `<line x1="20" y1="60" x2="780" y2="60" stroke="#18c97e" stroke-width="1.4" opacity="0.4" class="scan-bar"/>`;
+        svg.innerHTML = art;
+      }
+
+      document.querySelectorAll('.demo-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.demo-tab').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentCrop = btn.dataset.crop;
+          renderCvDemo();
+        });
+      });
+      document.querySelectorAll('.overlay-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const l = btn.dataset.layer;
+          layers[l] = !layers[l];
+          btn.classList.toggle('active', layers[l]);
+          renderCvDemo();
+        });
+      });
+
+      // ===== BLUEPRINT SVG =====
+      function renderBlueprint() {
+        const svg = document.getElementById('blueprintSvg');
+        const ua = currentLang === 'ua';
+        const mount = currentMount === 'tripod'
+          ? `<rect x="216" y="254" width="108" height="14" rx="4" fill="#334155"/>
+             <line x1="270" y1="268" x2="270" y2="310" stroke="#64748b" stroke-width="10"/>
+             <line x1="270" y1="286" x2="188" y2="346" stroke="#475569" stroke-width="8" stroke-linecap="round"/>
+             <line x1="270" y1="286" x2="352" y2="346" stroke="#475569" stroke-width="8" stroke-linecap="round"/>`
+          : `<line x1="90" y1="28" x2="450" y2="28" stroke="#94a3b8" stroke-width="8" stroke-linecap="round"/>
+             <rect x="242" y="32" width="56" height="22" rx="4" fill="#334155"/>`;
+
+        svg.innerHTML = `
+          ${mount}
+          <rect x="200" y="54" width="140" height="200" rx="16" fill="#f8fafc" stroke="#38bdf8" stroke-width="2.5"/>
+          <circle cx="216" cy="70" r="4" fill="#64748b"/><circle cx="324" cy="70" r="4" fill="#64748b"/>
+          <circle cx="216" cy="238" r="4" fill="#64748b"/><circle cx="324" cy="238" r="4" fill="#64748b"/>
+          <!-- SHT31 top -->
+          <rect x="240" y="76" width="60" height="34" rx="4" fill="#1d4ed8"/>
+          <text x="270" y="97" fill="#fff" font-size="11" font-weight="700" text-anchor="middle">SHT31</text>
+          <!-- Color-coded wires -->
+          <line x1="252" y1="110" x2="252" y2="152" stroke="#ef4444" stroke-width="3"/>
+          <line x1="264" y1="110" x2="264" y2="152" stroke="#0f172a" stroke-width="3"/>
+          <line x1="276" y1="110" x2="276" y2="152" stroke="#eab308" stroke-width="3"/>
+          <line x1="288" y1="110" x2="288" y2="152" stroke="#22c55e" stroke-width="3"/>
+          <!-- ESP32-CAM PCB -->
+          <rect x="228" y="152" width="84" height="82" rx="6" fill="#15803d"/>
+          <text x="270" y="175" fill="#fff" font-size="10.5" font-weight="700" text-anchor="middle">ESP32-CAM</text>
+          <!-- microSD red -->
+          <rect x="236" y="190" width="24" height="32" rx="2" fill="#dc2626"/>
+          <text x="248" y="210" fill="#fff" font-size="7.5" font-weight="700" text-anchor="middle">SD</text>
+          <!-- OV2640 bottom lens -->
+          <rect x="276" y="192" width="28" height="28" rx="4" fill="#0f172a"/>
+          <circle cx="290" cy="206" r="8" fill="#38bdf8"/>
+          <!-- Callouts -->
+          <line x1="300" y1="93" x2="390" y2="93" stroke="#94a3b8" stroke-dasharray="4 3"/>
+          <text x="398" y="97" fill="#e2e8f0" font-size="12">${ua ? 'Датчик SHT31' : 'SHT31 Sensor'}</text>
+          <line x1="312" y1="168" x2="390" y2="168" stroke="#94a3b8" stroke-dasharray="4 3"/>
+          <text x="398" y="172" fill="#e2e8f0" font-size="12">ESP32-CAM</text>
+          <line x1="304" y1="206" x2="390" y2="206" stroke="#38bdf8" stroke-dasharray="4 3"/>
+          <text x="398" y="210" fill="#7dd3fc" font-size="12">${ua ? 'OV2640 (знизу)' : 'OV2640 (bottom)'}</text>
+          <line x1="236" y1="206" x2="148" y2="206" stroke="#f87171" stroke-dasharray="4 3"/>
+          <text x="140" y="210" fill="#fca5a5" font-size="12" text-anchor="end">microSD</text>
+          <text x="140" y="135" fill="#94a3b8" font-size="10.5" text-anchor="end">3V3 / GND / SDA / SCL</text>`;
+      }
+
+      document.querySelectorAll('.mount-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.mount-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          currentMount = btn.dataset.mount;
+          renderBlueprint();
+        });
+      });
+
+      // ===== CALCULATOR =====
+      const fmt = n => Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + (currentLang === 'ua' ? ' грн' : ' UAH');
+      function updateCalc() {
+        const crop = +document.getElementById('rngCrop').value;
+        const lossPct = +document.getElementById('rngLoss').value;
+        const savePct = +document.getElementById('rngSave').value;
+        const manualLoss = crop * (lossPct / 100);
+        const saved = manualLoss * (savePct / 100);
+        const earlyLoss = manualLoss - saved;
+
+        document.getElementById('valCrop').textContent = fmt(crop);
+        document.getElementById('valLoss').textContent = lossPct.toFixed(1) + ' %';
+        document.getElementById('valSave').textContent = savePct + ' %';
+        document.getElementById('outSavedMoney').textContent = fmt(saved);
+        document.getElementById('outSavedPct').textContent = currentLang === 'ua'
+          ? `+${(lossPct * savePct / 100).toFixed(1)} % врожаю збережено`
+          : `+${(lossPct * savePct / 100).toFixed(1)} % crop saved`;
+        document.getElementById('outManualLoss').textContent = fmt(manualLoss);
+        document.getElementById('outEarlyLoss').textContent = fmt(earlyLoss);
+        document.getElementById('barEarly').style.width = (100 - savePct) + '%';
+      }
+      ['rngCrop', 'rngLoss', 'rngSave'].forEach(id => document.getElementById(id).addEventListener('input', updateCalc));
+
+      // ===== FORM =====
+      document.getElementById('pilotForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const text = [
+          'Plant Monitor — Заявка на пілот (демо):',
+          `Тип: ${document.getElementById('fType').value}`,
+          `Конструкція: ${document.getElementById('fStruct').value || '—'}`,
+          `Площа/грядки: ${document.getElementById('fArea').value || '—'}`,
+          `Контакт: ${document.getElementById('fContact').value}`,
+          `Коментар: ${document.getElementById('fComment').value || '—'}`
+        ].join('\n');
+        document.getElementById('resultText').textContent = text;
+        document.getElementById('formResult').classList.add('show');
+      });
+      document.getElementById('copyBtn').addEventListener('click', () => {
+        const t = document.getElementById('resultText').textContent;
+        const ta = document.createElement('textarea');
+        ta.value = t;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = currentLang === 'ua' ? 'Скопійовано ✓' : 'Copied ✓';
+        setTimeout(() => { btn.textContent = I18N[currentLang].f_copy; }, 1800);
+      });
+
+      // ===== SCROLL REVEAL =====
+      const io = new IntersectionObserver(entries => {
+        entries.forEach(en => { if (en.isIntersecting) en.target.classList.add('visible'); });
+      }, { threshold: 0.12 });
+      document.querySelectorAll('.reveal').forEach(el => io.observe(el));
+
+      // INIT
+      applyLang('ua');
+    })();
+  </script>
+</body>
+</html>
