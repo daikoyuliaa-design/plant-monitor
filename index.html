@@ -1209,20 +1209,24 @@
   </section>
 
   <!-- ===== CTA & FORM ===== -->
+  <!-- ===== CTA & FORM ===== -->
   <section id="contact" class="section section-white">
     <div class="container">
       <div class="cta-banner reveal">
         <div>
           <div class="eyebrow"><span class="eyebrow-dot"></span><span data-i18n="ct_eyebrow">Пілотне партнерство</span></div>
           <h2 style="font-size:clamp(26px,3.2vw,36px);margin-bottom:14px;" data-i18n="ct_title">Готові протестувати Plant Monitor або поділитися базою фото хвороб?</h2>
-          <p style="color:var(--text-light-muted);font-size:15.5px;" data-i18n="ct_sub">Заповніть коротку форму — ви отримаєте готовий структурований текст заявки (демо-перегляд на стороні браузера), який можна скопіювати й надіслати команді.</p>
+          <p style="color:var(--text-light-muted);font-size:15.5px;" data-i18n="ct_sub">Заповніть коротку форму — заявка одразу надійде команді проєкту, і ми зв’яжемося з вами щодо пілоту.</p>
         </div>
 
         <form id="pilotForm">
+          <!-- Антиспам-поле (приховане для людей) -->
+          <input type="text" name="website" style="display:none" tabindex="-1" autocomplete="off" />
+
           <div class="form-grid">
             <div class="form-group">
               <label for="fType" data-i18n="f_type">Тип господарства</label>
-              <select id="fType" class="form-control">
+              <select id="fType" name="type" class="form-control">
                 <option value="Тепличні овочі" data-i18n="opt_veg">Тепличні овочі</option>
                 <option value="Салат / зелень" data-i18n="opt_let">Салат / зелень</option>
                 <option value="Хвойний розсадник" data-i18n="opt_con">Хвойний розсадник</option>
@@ -1231,27 +1235,27 @@
             </div>
             <div class="form-group">
               <label for="fStruct" data-i18n="f_struct">Висота / тип конструкції</label>
-              <input id="fStruct" class="form-control" type="text" placeholder="напр. арка 3.3 м або 4 м" />
+              <input id="fStruct" name="structure" class="form-control" type="text" placeholder="напр. арка 3.3 м або 4 м" />
             </div>
           </div>
           <div class="form-grid">
             <div class="form-group">
               <label for="fArea" data-i18n="f_area">Площа або к-сть грядок</label>
-              <input id="fArea" class="form-control" type="text" placeholder="напр. 6 грядок / 200 м²" />
+              <input id="fArea" name="area" class="form-control" type="text" placeholder="напр. 6 грядок / 200 м²" />
             </div>
             <div class="form-group">
               <label for="fContact" data-i18n="f_contact">Контакт (Telegram / телефон)</label>
-              <input id="fContact" class="form-control" type="text" placeholder="@username або контакт" required />
+              <input id="fContact" name="contact" class="form-control" type="text" placeholder="@username або контакт" required />
             </div>
           </div>
           <div class="form-group">
             <label for="fComment" data-i18n="f_comment">Коментар або культури</label>
-            <textarea id="fComment" class="form-control" rows="2" placeholder="Які культури та проблеми хочете контролювати?"></textarea>
+            <textarea id="fComment" name="comment" class="form-control" rows="2" placeholder="Які культури та проблеми хочете контролювати?"></textarea>
           </div>
-          <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="f_submit">Сформувати заявку (демо)</button>
+          <button type="submit" class="btn btn-primary" style="width:100%;" data-i18n="f_submit">Надіслати заявку</button>
 
           <div class="result-box" id="formResult">
-            <strong data-i18n="f_ok">Демо-заявку сформовано! Скопіюйте текст нижче:</strong>
+            <strong data-i18n="f_ok">Дякуємо! Заявку надіслано команді.</strong>
             <div class="result-pre" id="resultText"></div>
             <button type="button" class="btn btn-ghost-dark btn-sm" id="copyBtn" data-i18n="f_copy">Скопіювати заявку</button>
           </div>
@@ -1339,11 +1343,11 @@
           tk_4: 'Оновлення ПЗ й заміна комплектуючих; базовий догляд клієнту — лише за бажанням',
           faq_title: 'Часті запитання',
           ct_eyebrow: 'Пілотне партнерство', ct_title: 'Готові протестувати Plant Monitor або поділитися базою фото хвороб?',
-          ct_sub: 'Заповніть коротку форму — ви отримаєте готовий структурований текст заявки (демо-перегляд на стороні браузера), який можна скопіювати й надіслати команді.',
+          ct_sub: 'Заповніть коротку форму — заявка одразу надійде команді проєкту, і ми зв’яжемося з вами щодо пілоту.',
           f_type: 'Тип господарства', opt_veg: 'Тепличні овочі', opt_let: 'Салат / зелень', opt_con: 'Хвойний розсадник', opt_oth: 'Інше',
           f_struct: 'Висота / тип конструкції', f_area: 'Площа або к-сть грядок', f_contact: 'Контакт (Telegram / телефон)',
-          f_comment: 'Коментар або культури', f_submit: 'Сформувати заявку (демо)',
-          f_ok: 'Демо-заявку сформовано! Скопіюйте текст нижче:', f_copy: 'Скопіювати заявку',
+          f_comment: 'Коментар або культури', f_submit: 'Надіслати заявку',
+          f_ok: 'ДДякуємо! Заявку надіслано команді',
           footer_copy: '© 2026 Plant Monitor • Концепт та прототип системи моніторингу рослин'
         },
         en: {
@@ -1408,11 +1412,11 @@
           tk_4: 'Firmware updates and component replacement; basic care optional for clients',
           faq_title: 'Frequently Asked Questions',
           ct_eyebrow: 'Pilot Partnership', ct_title: 'Ready to test Plant Monitor or share a disease image dataset?',
-          ct_sub: 'Fill out the short form to generate a structured request summary (client-side demo preview) you can copy and send to our team.',
+          ct_sub: 'Fill out this short form - your request will go straight to our team, and we will contact you about the pilot.',
           f_type: 'Farm type', opt_veg: 'Greenhouse vegetables', opt_let: 'Lettuce / greens', opt_con: 'Conifer nursery', opt_oth: 'Other',
           f_struct: 'Height / structure', f_area: 'Area or number of rows', f_contact: 'Contact (Telegram / phone)',
-          f_comment: 'Notes or crops', f_submit: 'Generate Request (Demo)',
-          f_ok: 'Demo request generated! Copy the summary below:', f_copy: 'Copy request',
+          f_comment: 'Notes or crops', f_submit: 'Send request',
+          f_ok: 'Thank you! Request sent to our team', 
           footer_copy: '© 2026 Plant Monitor • Plant monitoring system concept & prototype'
         }
       };
@@ -1687,31 +1691,95 @@
       }
       ['rngCrop', 'rngLoss', 'rngSave'].forEach(id => document.getElementById(id).addEventListener('input', updateCalc));
 
-      // ===== FORM =====
-      document.getElementById('pilotForm').addEventListener('submit', e => {
+    // ===== FORM =====
+      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbySxbNgLHcwlM1SXfeqaL5nb49uWPKHx0Rh4-rMrP4BBeBwKPTNaDfQp6mpm7PiUvgdfA/exec';
+
+      document.getElementById('pilotForm').addEventListener('submit', async (e) => {
         e.preventDefault();
+        const form = e.target;
+        const btn = form.querySelector('button[type="submit"]');
+        const resultBox = document.getElementById('formResult');
+        const resultTitle = resultBox.querySelector('strong');
+        const resultText = document.getElementById('resultText');
+        const origBtnText = btn.textContent;
+        const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+
+        const payload = {
+          type: document.getElementById('fType').value,
+          structure: document.getElementById('fStruct').value.trim(),
+          area: document.getElementById('fArea').value.trim(),
+          contact: document.getElementById('fContact').value.trim(),
+          comment: document.getElementById('fComment').value.trim(),
+          website: (form.querySelector('input[name="website"]')?.value || '').trim(),
+          lang: isEn ? 'en' : 'ua'
+        };
+
         const text = [
-          'Plant Monitor — Заявка на пілот (демо):',
-          `Тип: ${document.getElementById('fType').value}`,
-          `Конструкція: ${document.getElementById('fStruct').value || '—'}`,
-          `Площа/грядки: ${document.getElementById('fArea').value || '—'}`,
-          `Контакт: ${document.getElementById('fContact').value}`,
-          `Коментар: ${document.getElementById('fComment').value || '—'}`
+          isEn ? 'Plant Monitor — Pilot Request:' : 'Plant Monitor — Заявка на пілот:',
+          `${isEn ? 'Farm type' : 'Тип'}: ${payload.type}`,
+          `${isEn ? 'Structure' : 'Конструкція'}: ${payload.structure || '—'}`,
+          `${isEn ? 'Area / beds' : 'Площа / грядки'}: ${payload.area || '—'}`,
+          `${isEn ? 'Contact' : 'Контакт'}: ${payload.contact}`,
+          `${isEn ? 'Comment' : 'Коментар'}: ${payload.comment || '—'}`
         ].join('\n');
-        document.getElementById('resultText').textContent = text;
-        document.getElementById('formResult').classList.add('show');
+
+        resultText.textContent = text;
+        btn.disabled = true;
+        btn.textContent = isEn ? 'Sending...' : 'Надсилаємо...';
+
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+
+          if (!res.ok || !data.ok) {
+            throw new Error(data.error || 'Request failed');
+          }
+
+          resultBox.style.background = '';
+          resultBox.style.borderColor = '';
+          resultTitle.textContent = isEn
+            ? 'Thank you! Request sent to our team:'
+            : 'Дякуємо! Заявку надіслано команді:';
+          form.reset();
+        } catch (err) {
+          resultBox.style.background = 'rgba(245, 158, 11, 0.14)';
+          resultBox.style.borderColor = 'rgba(245, 158, 11, 0.5)';
+          resultTitle.textContent = isEn
+            ? 'Could not send automatically. Copy and send this text to us:'
+            : 'Не вдалося надіслати автоматично. Скопіюйте текст і надішліть нам:';
+        } finally {
+          resultBox.classList.add('show');
+          btn.disabled = false;
+          btn.textContent = origBtnText;
+        }
       });
+
       document.getElementById('copyBtn').addEventListener('click', () => {
         const t = document.getElementById('resultText').textContent;
-        const ta = document.createElement('textarea');
-        ta.value = t;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
         const btn = document.getElementById('copyBtn');
-        btn.textContent = currentLang === 'ua' ? 'Скопійовано ✓' : 'Copied ✓';
-        setTimeout(() => { btn.textContent = I18N[currentLang].f_copy; }, 1800);
+        const showCopied = () => {
+          btn.textContent = currentLang === 'ua' ? 'Скопійовано ✓' : 'Copied ✓';
+          setTimeout(() => { btn.textContent = I18N[currentLang].f_copy; }, 1800);
+        };
+        const fallbackCopy = () => {
+          const ta = document.createElement('textarea');
+          ta.value = t;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showCopied();
+        };
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(showCopied).catch(fallbackCopy);
+        } else {
+          fallbackCopy();
+        }
       });
 
       // ===== SCROLL REVEAL =====
