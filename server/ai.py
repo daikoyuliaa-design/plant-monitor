@@ -30,6 +30,9 @@ FUNGAL_WORDS = (
     "northern leaf blight", "esca", "isariopsis", "early blight",
     "late blight",  # збудник - ооміцет (грибоподібний організм)
     "leaf mold", "septoria", "target spot", "leaf scorch",
+    # назви класів власної моделі (папки датасету: культура__хвороба)
+    "downy mildew", "anthracnose", "cladosporiosis", "gray mold", "didymella",
+    "ascochyta", "schutte", "scleroderris", "alternaria", "cercospora",
 )
 
 
